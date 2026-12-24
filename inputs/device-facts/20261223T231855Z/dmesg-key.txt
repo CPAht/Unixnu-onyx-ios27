@@ -1,0 +1,60 @@
+[27998.785177] [soft_i][0x7f8ac008f4][23:09:46.398166] wcn7750: [0:E:QDF] htc_rx_completion_handler: Received initial wake up
+[27998.785554] [kworke][0x7f8ac025d5][23:09:46.398550] wcn7750: [9895:I:PMO] pmo_core_psoc_send_host_wakeup_ind_to_fw: Host wakeup indication sent to fw
+[27998.788934] [soft_i][0x7f8ac122fd][23:09:46.401926] wcn7750: [0:I:WMA] WLAN triggered wakeup: PATTERN_MATCH_FOUND (9), vdev: 0 (STA)
+[27998.789270] [soft_i][0x7f8ac139fb][23:09:46.402232] wcn7750: [0:I:WMA] wma_wake_event_packet: Wake event packet:
+[27998.789381] [soft_i][0x7f8ac144e4][23:09:46.402378] wcn7750: [0:I:WMA] wma_log_pkt_ipv6: Pkt_len: 51, src_port: 443, dst_port: 33834
+[28000.550078] [kworke][0x7f8cc51930][23:09:48.163075] wcn7750: [28738:I:PMO] pmo_core_psoc_send_host_wakeup_ind_to_fw: Host wakeup indication sent to fw
+[28002.073458] [kworke][0x7f8e83668b][23:09:49.686453] wcn7750: [15346:I:PMO] pmo_core_psoc_send_host_wakeup_ind_to_fw: Host wakeup indication sent to fw
+[28011.587902] [kworke][0x7f9966d5e7][23:09:59.200898] wcn7750: [15346:I:PMO] pmo_core_psoc_send_host_wakeup_ind_to_fw: Host wakeup indication sent to fw
+[28012.871497] [xiaomi_power] ddrvt_state_show:  mi_ddr_stats_get_ss_vote_info is NULL!
+[28013.057192] PowerDet:Cpu usage:0% user + 0% kernel, comm:cnss_diag, pid:2536, pcomm:cnss_diag, ppid:2536
+[28014.156633] [kworke][0x7f9c5764c4][23:10:01.769629] wcn7750: [12141:I:PMO] pmo_core_psoc_send_host_wakeup_ind_to_fw: Host wakeup indication sent to fw
+[28015.680181] [soft_i][0x7f9e15bee9][23:10:03.293178] wcn7750: [0:E:QDF] htc_rx_completion_handler: Received initial wake up
+[28015.681261] [kworke][0x7f9e160fc8][23:10:03.294257] wcn7750: [9895:I:PMO] pmo_core_psoc_send_host_wakeup_ind_to_fw: Host wakeup indication sent to fw
+[28015.684147] [soft_i][0x7f9e16e844][23:10:03.297143] wcn7750: [0:I:WMA] WLAN triggered wakeup: PATTERN_MATCH_FOUND (9), vdev: 0 (STA)
+[28015.684383] [soft_i][0x7f9e16fa25][23:10:03.297381] wcn7750: [0:I:WMA] wma_wake_event_packet: Wake event packet:
+[28020.229170] [kworke][0x7fa34a7509][23:10:07.842166] wcn7750: [22214:I:PMO] pmo_core_psoc_send_host_wakeup_ind_to_fw: Host wakeup indication sent to fw
+[28020.453265] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.066263] [I][primary] feature: backlight, value: 1160
+[28020.454039] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1160
+[28020.469990] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.082987] [I][primary] feature: backlight, value: 1158
+[28020.470742] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1158
+[28020.486334] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.099332] [I][primary] feature: backlight, value: 1154
+[28020.487197] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1154
+[28020.503900] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.116898] [I][primary] feature: backlight, value: 1153
+[28020.504820] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1153
+[28020.527345] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.140343] [I][primary] feature: backlight, value: 1151
+[28020.528398] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1151
+[28020.544405] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.157403] [I][primary] feature: backlight, value: 1148
+[28020.545332] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1148
+[28020.559006] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.172005] [I][primary] feature: backlight, value: 1146
+[28020.559907] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1146
+[28020.577915] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.190913] [I][primary] feature: backlight, value: 1143
+[28020.579380] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1143
+[28020.595536] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.208534] [I][primary] feature: backlight, value: 1141
+[28020.596455] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1141
+[28020.609242] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.222240] [I][primary] feature: backlight, value: 1138
+[28020.610090] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1138
+[28020.627169] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.240167] [I][primary] feature: backlight, value: 1136
+[28020.627672] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1136
+[28020.642020] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.255018] [I][primary] feature: backlight, value: 1134
+[28020.642860] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1134
+[28020.658601] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.271599] [I][primary] feature: backlight, value: 1131
+[28020.659259] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1131
+[28020.676818] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.289816] [I][primary] feature: backlight, value: 1129
+[28020.677614] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1129
+[28020.693061] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.306059] [I][primary] feature: backlight, value: 1126
+[28020.693853] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1126
+[28020.709416] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.322414] [I][primary] feature: backlight, value: 1124
+[28020.710313] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1124
+[28020.726159] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.339156] [I][primary] feature: backlight, value: 1121
+[28020.726972] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1121
+[28020.741993] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.354991] [I][primary] feature: backlight, value: 1119
+[28020.742810] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1119
+[28020.759832] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.372830] [I][primary] feature: backlight, value: 1117
+[28020.760625] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1117
+[28020.775592] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.388589] [I][primary] feature: backlight, value: 1114
+[28020.776324] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1114
+[28020.793060] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.406058] [I][primary] feature: backlight, value: 1112
+[28020.793891] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1112
+[28020.808793] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]][2026-12-23 23:10:08.421791] [I][primary] feature: backlight, value: 1109
+[28020.809604] [mi_disp:mi_dsi_panel_set_disp_param [msm_drm]] [I]last_bl_level:1109

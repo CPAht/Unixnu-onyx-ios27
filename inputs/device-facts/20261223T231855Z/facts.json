@@ -1,0 +1,373 @@
+{
+  "display": {
+    "/soc/qcom,dsi-display-primary": {
+      "compatible": [
+        "qcom,dsi-display"
+      ],
+      "reg": [],
+      "status": []
+    },
+    "/soc/qcom,dsi-display-secondary": {
+      "compatible": [
+        "qcom,dsi-display"
+      ],
+      "reg": [],
+      "status": [
+        "disabled"
+      ]
+    },
+    "/soc/qcom,mdss_dsi_ctrl0@ae94000": {
+      "compatible": [
+        "qcom,dsi-ctrl-hw-v2.9"
+      ],
+      "reg": [
+        {
+          "base": "0xAE94000",
+          "name": "dsi_ctrl",
+          "size": "0x1000"
+        },
+        {
+          "base": "0xAF0F000",
+          "name": "disp_cc_base",
+          "size": "0x4"
+        },
+        {
+          "base": "0xAE36000",
+          "name": "mdp_intf_base",
+          "size": "0x300"
+        }
+      ],
+      "status": []
+    },
+    "/soc/qcom,mdss_dsi_ctrl1@ae96000": {
+      "compatible": [
+        "qcom,dsi-ctrl-hw-v2.9"
+      ],
+      "reg": [
+        {
+          "base": "0xAE96000",
+          "name": "dsi_ctrl",
+          "size": "0x1000"
+        },
+        {
+          "base": "0xAF0F000",
+          "name": "disp_cc_base",
+          "size": "0x4"
+        },
+        {
+          "base": "0xAE37000",
+          "name": "mdp_intf_base",
+          "size": "0x300"
+        }
+      ],
+      "status": []
+    },
+    "/soc/qcom,mdss_dsi_phy0@ae95500": {
+      "compatible": [
+        "qcom,dsi-phy-v5.2"
+      ],
+      "reg": [
+        {
+          "base": "0xAE95000",
+          "name": "dsi_phy",
+          "size": "0xA00"
+        },
+        {
+          "base": "0xAE95500",
+          "name": "pll_base",
+          "size": "0x400"
+        },
+        {
+          "base": "0xAE94200",
+          "name": "dyn_refresh_base",
+          "size": "0xA0"
+        }
+      ],
+      "status": []
+    },
+    "/soc/qcom,mdss_dsi_phy1@ae97500": {
+      "compatible": [
+        "qcom,dsi-phy-v5.2"
+      ],
+      "reg": [
+        {
+          "base": "0xAE97000",
+          "name": "dsi_phy",
+          "size": "0xA00"
+        },
+        {
+          "base": "0xAE97500",
+          "name": "pll_base",
+          "size": "0x400"
+        },
+        {
+          "base": "0xAE96200",
+          "name": "dyn_refresh_base",
+          "size": "0xA0"
+        }
+      ],
+      "status": []
+    },
+    "/soc/qcom,mdss_mdp@ae00000": {
+      "compatible": [
+        "qcom,sde-kms"
+      ],
+      "reg": [
+        {
+          "base": "0xAE00000",
+          "name": "mdp_phys",
+          "size": "0x93800"
+        },
+        {
+          "base": "0xAEB0000",
+          "name": "vbif_phys",
+          "size": "0x2008"
+        },
+        {
+          "base": "0xAF80000",
+          "name": "regdma_phys",
+          "size": "0x7000"
+        },
+        {
+          "base": "0x400000",
+          "name": "ipcc_reg",
+          "size": "0x2000"
+        },
+        {
+          "base": "0xAF50000",
+          "name": "swfuse_phys",
+          "size": "0x140"
+        }
+      ],
+      "status": []
+    }
+  },
+  "identity": {
+    "address_cells": [
+      2
+    ],
+    "compatible": [
+      "qcom,tuna-mtp",
+      "qcom,tuna",
+      "qcom,tunap-mtp",
+      "qcom,tunap",
+      "qcom,mtp"
+    ],
+    "hwid_value": "589824",
+    "model": "Qualcomm Technologies, Inc. Onyx based on SM8735",
+    "panel_cell_id": "AHC551P0DAAE4",
+    "panel_from_cmdline": "qcom,mdss_dsi_o10u_42_02_0a_dsc_vid",
+    "qcom_board_id": [
+      "0x8",
+      "0x0"
+    ],
+    "qcom_msm_id": [
+      "0x2A9 (rev 0x10000)",
+      "0x28F (rev 0x10000)"
+    ],
+    "size_cells": [
+      2
+    ]
+  },
+  "memory": {
+    "count": 22,
+    "regions": [
+      {
+        "base": "0x81300000",
+        "size": "0x100000"
+      },
+      {
+        "base": "0x81960000",
+        "size": "0xA0000"
+      },
+      {
+        "base": "0x81A40000",
+        "size": "0x1C0000"
+      },
+      {
+        "base": "0x81CF5000",
+        "size": "0xB000"
+      },
+      {
+        "base": "0x81F00000",
+        "size": "0x300000"
+      },
+      {
+        "base": "0x82460000",
+        "size": "0x40000"
+      },
+      {
+        "base": "0xD8600000",
+        "size": "0x0"
+      },
+      {
+        "base": "0xE3720000",
+        "size": "0x17CE0000"
+      },
+      {
+        "base": "0xFB800000",
+        "size": "0x4000000"
+      },
+      {
+        "base": "0xFFE00000",
+        "size": "0x200000"
+      },
+      {
+        "base": "0x880000000",
+        "size": "0x2F6FD000"
+      },
+      {
+        "base": "0x8B0000000",
+        "size": "0x5F00000"
+      },
+      {
+        "base": "0xA00000000",
+        "size": "0x200000000"
+      },
+      {
+        "base": "0x8C0000000",
+        "size": "0x140000000"
+      },
+      {
+        "base": "0x8B6100000",
+        "size": "0x1E00000"
+      },
+      {
+        "base": "0x82800000",
+        "size": "0x2200000"
+      },
+      {
+        "base": "0x94E9C000",
+        "size": "0x64000"
+      },
+      {
+        "base": "0x96F80000",
+        "size": "0x80000"
+      },
+      {
+        "base": "0x99E00000",
+        "size": "0x500000"
+      },
+      {
+        "base": "0x9E380000",
+        "size": "0x8080000"
+      },
+      {
+        "base": "0xA7000000",
+        "size": "0x11000000"
+      },
+      {
+        "base": "0xB81C0000",
+        "size": "0x1FE40000"
+      }
+    ]
+  },
+  "panel": {
+    "dfps": [
+      120,
+      90,
+      60,
+      30
+    ],
+    "hdr": true,
+    "name": [
+      "xiaomi o10u 42 02 0a video mode dsc dsi panel"
+    ],
+    "node": "/soc/qcom,mdss_mdp@ae00000/qcom,mdss_dsi_o10u_42_02_0a_dsc_vid",
+    "panel_id": "[4f 31 30 55 00 42 02 0a]",
+    "physical_mm": {
+      "height": [
+        1575
+      ],
+      "width": [
+        727
+      ]
+    },
+    "timing": {
+      "qcom,mdss-dsc-bit-per-component": [
+        10
+      ],
+      "qcom,mdss-dsc-bit-per-pixel": [
+        8
+      ],
+      "qcom,mdss-dsc-block-prediction-enable": [],
+      "qcom,mdss-dsc-scr-version": [],
+      "qcom,mdss-dsc-slice-height": [
+        12
+      ],
+      "qcom,mdss-dsc-slice-per-pkt": [
+        2
+      ],
+      "qcom,mdss-dsc-slice-width": [
+        640
+      ],
+      "qcom,mdss-dsc-version": [
+        18
+      ],
+      "qcom,mdss-dsi-h-back-porch": [
+        32
+      ],
+      "qcom,mdss-dsi-h-front-porch": [
+        42
+      ],
+      "qcom,mdss-dsi-h-left-border": [],
+      "qcom,mdss-dsi-h-pulse-width": [
+        16
+      ],
+      "qcom,mdss-dsi-h-right-border": [],
+      "qcom,mdss-dsi-h-sync-pulse": [],
+      "qcom,mdss-dsi-panel-clockrate": [
+        1110990000
+      ],
+      "qcom,mdss-dsi-panel-framerate": [
+        120
+      ],
+      "qcom,mdss-dsi-panel-height": [
+        2772
+      ],
+      "qcom,mdss-dsi-panel-width": [
+        1280
+      ],
+      "qcom,mdss-dsi-v-back-porch": [
+        18
+      ],
+      "qcom,mdss-dsi-v-bottom-border": [],
+      "qcom,mdss-dsi-v-front-porch": [
+        56
+      ],
+      "qcom,mdss-dsi-v-pulse-width": [
+        2
+      ],
+      "qcom,mdss-dsi-v-top-border": []
+    },
+    "traffic_mode": [
+      "burst_mode"
+    ],
+    "type": [
+      "dsi_video_mode"
+    ]
+  },
+  "storage": {
+    "by_name_count": 59,
+    "darwin": {
+      "darwin": "/dev/block/sda35",
+      "darwin_nvram": "/dev/block/sda37",
+      "darwin_var": "/dev/block/sda36"
+    },
+    "has_darwin_slot": true,
+    "ufs": {
+      "/soc/ufsphy_mem@1d80000": {
+        "compatible": [
+          "qcom,ufs-phy-qmp-v4-niobe"
+        ],
+        "reg": [
+          {
+            "base": "0x1D80000",
+            "name": "phy_mem",
+            "size": "0x2000"
+          }
+        ]
+      }
+    }
+  }
+}

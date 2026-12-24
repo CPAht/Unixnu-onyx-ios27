@@ -1,0 +1,143 @@
+{
+  "boot_command": null,
+  "bootloader": {
+    "fresh": false,
+    "performed": false,
+    "requested": true,
+    "succeeded": false
+  },
+  "confirmation": {
+    "actual_sha256": "842a42be431ae884952233ab0294cff773e0021f669e712f83f510d89dcf9df4",
+    "confirmed_sha256": "842a42be431ae884952233ab0294cff773e0021f669e712f83f510d89dcf9df4",
+    "matches": true
+  },
+  "evidence_class": "on-device observation captured by scripts/device-ladder.py; the module's own unit tests are mocked host-side evidence and say nothing about the phone",
+  "generated_at": "2026-12-24T03:22:04.038381Z",
+  "host": {
+    "argv": [
+      "scripts/device-ladder.py",
+      "boot",
+      "--image",
+      "/tmp/variants/no-dtb.img",
+      "--confirm-sha256",
+      "842a42be431ae884952233ab0294cff773e0021f669e712f83f510d89dcf9df4",
+      "--cold-restart"
+    ],
+    "device_repo": "/Users/ht/Doubao/chats/2026-12-24/new-chat-2/UniXNU-onyx-ios16",
+    "options": {
+      "boot_timeout": 180.0,
+      "cold_restart": true,
+      "cold_restart_timeout": 60.0,
+      "min_absence_seconds": 10.0,
+      "observe_seconds": 120.0,
+      "poll_interval": 1.0
+    },
+    "platform": "macOS-15.8.3-x86_64-i386-64bit-Mach-O",
+    "python": "3.14.7"
+  },
+  "image": {
+    "bytes": 3158016,
+    "header": {
+      "arm64_magic": "ARMd",
+      "boot_magic": "ANDROID!",
+      "code0": "0x10000801",
+      "code1": "0x1400000f",
+      "flags": 0,
+      "header_alignment": 4096,
+      "header_size": 1584,
+      "header_version": 4,
+      "image_size": 3145984,
+      "image_size_hex": "0x300100",
+      "kernel_field_offset": 4096,
+      "kernel_field_offset_hex": "0x1000",
+      "kernel_size": 3145984,
+      "ramdisk_size": 0,
+      "text_offset": 0,
+      "text_offset_hex": "0x0",
+      "text_offset_position": "0x1008"
+    },
+    "path": "/private/tmp/variants/no-dtb.img",
+    "sha256": "842a42be431ae884952233ab0294cff773e0021f669e712f83f510d89dcf9df4"
+  },
+  "post_device_state": null,
+  "pre_device_state": {
+    "fastboot_devices": [],
+    "fastboot_exit_code": 0,
+    "fastboot_raw": "",
+    "usb": {
+      "available": false,
+      "devices": [],
+      "root": "/sys/bus/usb/devices"
+    },
+    "utc": "2026-12-24T03:22:04.037335Z"
+  },
+  "record_kind": "on_device_attempt",
+  "safety": {
+    "adb_subcommands": [
+      "devices"
+    ],
+    "device_command_templates": [
+      "fastboot devices",
+      "fastboot -s <serial> devices",
+      "fastboot -s <serial> getvar <getvar-name>",
+      "fastboot -s <serial> reboot-bootloader",
+      "fastboot -s <serial> reboot",
+      "fastboot -s <serial> boot <image>",
+      "adb devices",
+      "adb -s <serial> devices"
+    ],
+    "device_commands_run": [
+      "fastboot devices"
+    ],
+    "fastboot_subcommands": [
+      "devices",
+      "getvar",
+      "reboot-bootloader",
+      "reboot",
+      "boot"
+    ],
+    "forbidden_argument_substrings": [
+      "flash",
+      "erase",
+      "oem",
+      "format",
+      "write",
+      "wipe",
+      "set_active",
+      "set-active",
+      "sideload",
+      "update",
+      "partition"
+    ],
+    "getvar_names": [
+      "product",
+      "current-slot",
+      "unlocked",
+      "slot-unlocked",
+      "version-bootloader",
+      "version-baseband"
+    ],
+    "partition_writes_possible": false,
+    "single_process_choke_point": "run_device_command"
+  },
+  "schema_version": 1,
+  "timeline": [],
+  "verdict": {
+    "acknowledged_booting_okay": false,
+    "anomalies": [],
+    "code": "no_device",
+    "does_not_prove": [
+      "anything about the image, the firmware or the port; no device was touched"
+    ],
+    "ended_in": "unknown",
+    "evidence": [],
+    "min_absence_seconds": 10.0,
+    "observation_window_s": 0.0,
+    "positive": false,
+    "proves": [
+      "nothing about any image"
+    ],
+    "summary": "No fastboot device was present, so nothing was downloaded or booted."
+  },
+  "warnings": []
+}

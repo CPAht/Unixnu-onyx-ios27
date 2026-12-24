@@ -1,0 +1,99 @@
+card0
+card0-DSI-1
+card0-Virtual-1
+card0-Virtual-2
+card0-sde-crtc-0
+card0-sde-crtc-1
+card0-sde-crtc-2
+card0-sde-crtc-3
+renderD128
+sde-conn-2-DSI-1
+version
+1280x2772x120vid
+1280x2772x90vid
+1280x2772x60vid
+1280x2772x30vid
+1280x2772x120vid
+1280x2772x90vid
+1280x2772x60vid
+1280x2772x30vid
+5120x2560
+5120x2160
+2160x5120
+4096x2160
+4096x2160
+2560x1600
+2560x1600
+1920x1440
+1856x1392
+1792x1344
+2048x1152
+1920x1200
+1920x1200
+1920x1080
+1600x1200
+1680x1050
+1680x1050
+1400x1050
+1400x1050
+1600x900
+1280x1024
+1440x900
+1440x900
+1280x960
+1366x768
+1366x768
+1360x768
+1280x800
+1280x800
+1280x768
+1280x768
+1280x720
+1024x768
+800x600
+800x600
+848x480
+640x480
+connected
+connected
+connected
+Build configuration: [sf PRESENT_TIME_OFFSET=0 FORCE_HWC_FOR_RBG_TO_YUV=1 MAX_VIRT_DISPLAY_DIM=4096 RUNNING_WITHOUT_SYNC_FRAMEWORK=0 NUM_FRAMEBUFFER_SURFACE_BUFFERS=3]
+
+Display identification data:
+Display 4630947258895476883 (HWC display 0): port=147 pnpId=QCM screenPartStatus=UNSUPPORTED displayName=""
+
+Wide-Color information:
+Device supports wide color: 1
+DisplayColorSetting: Unknown 257
+Display 4630947258895476883 color modes:
+    ColorMode::NATIVE (0)
+    ColorMode::SRGB (7)
+    ColorMode::DISPLAY_P3 (9)
+    Current color mode: ColorMode::DISPLAY_P3 (9)
+
+HDR events for display 4630947258895476883
+14107347388: numHdrLayers(0), size(0x0), flags(0), desiredRatio(0.00), dynamicBoost(off, -1.00)
+
+Sync configuration: [using: EGL_ANDROID_native_fence_sync EGL_KHR_wait_sync]
+
+Scheduler:
+Features
+    PresentFences=true
+    KernelIdleTimer=false
+    ContentDetection=true
+
+Policy
+    pacesetterDisplayId=4630947258895476883
+    forcedPacesetterDisplayId=nullopt
+    layerHistory={size=178, active=2}
+	displayArea=3548160
+	GameFrameRateOverrides=
+		(uid, gameModeOverride, gameDefaultOverride)=
+    touchTimer=3000.000 ms
+
+FrameRateOverrides=none
+
+           app phase:      1000000 ns	         SF phase:      1000000 ns
+           app duration:  16666666 ns	         SF duration:  15666666 ns
+     early app phase:      1000000 ns	   early SF phase:      1000000 ns
+     early app duration:  16666666 ns	   early SF duration:  15666666 ns

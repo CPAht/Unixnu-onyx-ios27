@@ -1,0 +1,382 @@
+From 2366c7a40241f394fd6f633b959a946e9557817a Mon Sep 17 00:00:00 2001
+From: bringup <b@o>
+Date: Thu, 24 Dec 2026 08:44:31 +0800
+Subject: [PATCH 2/2] =?UTF-8?q?public-drop-gaps:=20=E8=A1=A5=20arm64=20kpc?=
+ =?UTF-8?q?=20=E5=8D=A0=E4=BD=8D=E5=AE=9E=E7=8E=B0=E5=B9=B6=E5=89=A5?=
+ =?UTF-8?q?=E7=A6=BB=E6=97=A0=E5=AE=9E=E7=8E=B0=E7=9A=84=E5=AF=BC=E5=87=BA?=
+ =?UTF-8?q?=E6=9D=A1=E7=9B=AE?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+公开 xnu-8796.121.2 的 osfmk/conf/files.arm64:94 引用 osfmk/arm64/kpc.c，
+但 8796/8792/8020/7195 各 tag 都没有该文件；而 pcb.c/kern_ktrace.c/
+sched_prim.c/ast.c/kern_kpc.c 无条件调用 kperf_*/kpc_*，KPC 关不掉。
+这里给出 kpc_supported=FALSE 的占位实现（onyx 是 SM8735，本无 Apple PMU）。
+
+config/*.exports 里 34 条（IOUnifiedAddressTranslator 17、kpc_* 14 等）
+在公开 drop 中无任何实现，链接必然失败，一并剥离（.orig 备份未入库）。
+---
+ config/Private.arm64.exports     |  35 ------
+ config/Private.exports           |   2 -
+ config/Unsupported.arm64.exports |  14 ---
+ osfmk/arm64/kpc.c                | 206 +++++++++++++++++++++++++++++++
+ osfmk/kern/processor.c           |   2 +
+ osfmk/kern/task.c                |   3 +
+ osfmk/kperf/kperf_kpc.h          |   4 +
+ 7 files changed, 215 insertions(+), 51 deletions(-)
+ create mode 100644 osfmk/arm64/kpc.c
+
+diff --git a/config/Private.arm64.exports b/config/Private.arm64.exports
+index db31d71..3ccaaf7 100644
+--- a/config/Private.arm64.exports
++++ b/config/Private.arm64.exports
+@@ -75,48 +75,13 @@ _mach_bridge_recv_timestamps
+ _mach_bridge_init_timestamp
+ _mach_bridge_set_params
+ _vfs_resolver_result
+-_pmap_iommu_init
+-_pmap_iommu_iovmalloc
+-_pmap_iommu_map
+-_pmap_iommu_unmap
+-_pmap_iommu_iovmfree
+-_pmap_iommu_ioctl
+-_pmap_iommu_alloc_contiguous_pages
+-_nvme_ppl_get_desc
+-_sart_get_desc
+-_t8020dart_get_desc
+-_t8020dart_vo_tte
+-_t6000dart_get_desc
+-_t6000dart_vo_tte
+-_t8110dart_get_desc
+-_t8110dart_max_translation_levels
+-_t8110dart_vo_tte
+-_t8110dart_vo_tt_index
+ _ml_mcache_flush_callback_register
+-_uat_get_desc
+ _set_invalidate_hmac_function
+ _PE_panic_debugging_enabled
+ _register_additional_panic_data_buffer
+ _apply_func_phys
+ _Switch_context
+ _gT1Sz
+-__ZN26IOUnifiedAddressTranslator10gMetaClassE
+-__ZN26IOUnifiedAddressTranslator10superClassE
+-__ZN26IOUnifiedAddressTranslator17getPageTableEntryEy
+-__ZN26IOUnifiedAddressTranslator18setClientContextIDEjb
+-__ZN26IOUnifiedAddressTranslator21removeClientContextIDEv
+-__ZN26IOUnifiedAddressTranslator19isPageFaultExpectedEyj
+-__ZN26IOUnifiedAddressTranslator22registerTaskForServiceEP4taskP9IOService
+-__ZN26IOUnifiedAddressTranslator23createMappingInApertureEjP18IOMemoryDescriptorjym
+-__ZN26IOUnifiedAddressTranslator23getTotalPageTableMemoryEv
+-__ZN26IOUnifiedAddressTranslator3mapEP11IOMemoryMapj
+-__ZN26IOUnifiedAddressTranslator5doMapEP18IOMemoryDescriptoryyj
+-__ZN26IOUnifiedAddressTranslator5unmapEP11IOMemoryMap
+-__ZN26IOUnifiedAddressTranslator7doUnmapEP18IOMemoryDescriptoryy
+-__ZN26IOUnifiedAddressTranslator8taskDiedEv
+-__ZN26IOUnifiedAddressTranslator12commitUnmapsEv
+-__ZN26IOUnifiedAddressTranslator14prepareFWUnmapEyy
+-__ZTV26IOUnifiedAddressTranslator
+ __ZN24IOBufferMemoryDescriptor18initWithGuardPagesEP4taskjy
+ __ZN24IOBufferMemoryDescriptor20inTaskWithGuardPagesEP4taskjy
+ __ZN27IOGuardPageMemoryDescriptor12initWithSizeEm
+diff --git a/config/Private.exports b/config/Private.exports
+index c1d0e1d..a15e5cf 100644
+--- a/config/Private.exports
++++ b/config/Private.exports
+@@ -773,11 +773,9 @@ _kernel_image4_get_monitor_exports
+ _pmap_claim_reserved_ppl_page
+ _pmap_free_reserved_ppl_page
+ _pmap_in_ppl
+-_pmap_has_iofilter_protected_write
+ _pmap_iofilter_protected_write
+ _pmap_lookup_in_static_trust_cache
+ _pmap_lookup_in_loaded_trust_caches
+-_pmap_cs_configuration
+ _port_name_to_task:_port_name_to_task_external
+ _port_name_to_thread
+ _post_sys_powersource
+diff --git a/config/Unsupported.arm64.exports b/config/Unsupported.arm64.exports
+index 261e27c..34d7ed9 100644
+--- a/config/Unsupported.arm64.exports
++++ b/config/Unsupported.arm64.exports
+@@ -9,20 +9,6 @@ _serial_init
+ _serial_putc
+ _text_crypter_create_hook_set
+ _vm_map_copyout
+-_kpc_register_pm_handler
+-_kpc_reserve_pm_counters
+-_kpc_release_pm_counters
+-_kpc_pm_acknowledge
+-_kpc_get_running
+-_kpc_set_running
+-_kpc_get_cpu_counters
+-_kpc_get_shadow_counters
+-_kpc_get_config
+-_kpc_set_config
+-_kpc_get_period
+-_kpc_set_period
+-_kpc_get_actionid
+-_kpc_set_actionid
+ _vm_map:_vm_map_external
+ __ZN5IORTC15getUTCTimeOfDayEPmPj
+ __ZN5IORTC15setUTCTimeOfDayEmj
+diff --git a/osfmk/arm64/kpc.c b/osfmk/arm64/kpc.c
+new file mode 100644
+index 0000000..f78f384
+--- /dev/null
++++ b/osfmk/arm64/kpc.c
+@@ -0,0 +1,206 @@
++/*
++ * kpc.c —— 本机 bring-up 用的 KPC 架构层占位实现（不是 Apple 原文件）。
++ *
++ * 背景（可核验）：
++ *   - apple-oss-distributions/xnu 的 xnu-8796.101.5 / .121.2 / .141.3 三个 tag 都没有
++ *     osfmk/arm64/kpc.c，但 osfmk/conf/files.arm64:94 仍在引用它（optional kpc）；
++ *   - 同一份源码里 osfmk/kern/pcb.c、bsd/kern/kern_ktrace.c、osfmk/kern/sched_prim.c、
++ *     osfmk/arm64/ast.c 又无条件调用 kperf_* / kpc_off_cpu_*，所以 KPC/KPERF 不能关；
++ *   - 12377 的 kpc.c 依赖 CPC（machine_cpc.h），8796 没有那套基础设施，不能直接照搬。
++ *   => 公开的 8796.121.2 在 arm64 上自相矛盾，只能补一个架构层实现才能链接。
++ *
++ * 行为约定：kpc_supported = FALSE，所有类为空（kpc_get_classes()==0），
++ * 任何设置/读取都返回 KERN_NOT_SUPPORTED 或无操作 —— 即"这台机器没有可用 PMU"。
++ * onyx 是 SM8735（高通），本来就没有 Apple PMU/PMGR 描述，kperf 采样因此空转，
++ * 不会产生假计数器数据。
++ */
++
++#include <kern/kpc.h>
++#include <kern/kern_types.h>
++#include <kern/thread.h>
++#include <kern/task.h>
++#include <kern/assert.h>
++
++#include <sys/errno.h>
++
++/* ---- 生命周期 ---- */
++
++
++void
++kpc_arch_init(void)
++{
++	kpc_supported = false;
++}
++
++void
++kpc_idle(void)
++{
++}
++
++void
++kpc_idle_exit(void)
++{
++}
++
++/* ---- 类与计数器规模（全部为 0） ---- */
++
++uint32_t
++kpc_get_classes(void)
++{
++	return 0;
++}
++
++int
++kpc_get_pmu_version(void)
++{
++	return 0;
++}
++
++uint32_t
++kpc_fixed_count(void)
++{
++	return 0;
++}
++
++uint32_t
++kpc_configurable_count(void)
++{
++	return 0;
++}
++
++uint32_t
++kpc_fixed_config_count(void)
++{
++	return 0;
++}
++
++uint32_t
++kpc_configurable_config_count(uint64_t pmc_mask)
++{
++	(void)pmc_mask;
++	return 0;
++}
++
++uint32_t
++kpc_rawpmu_config_count(void)
++{
++	return 0;
++}
++
++uint64_t
++kpc_fixed_max(void)
++{
++	return 0;
++}
++
++uint64_t
++kpc_configurable_max(void)
++{
++	return 0;
++}
++
++/* ---- 线程计数/上下文切换钩子由 osfmk/kern/kpc_thread.c 提供，这里不再重复 ---- */
++
++/* ---- 读计数器 / 配置 ---- */
++
++int
++kpc_get_all_cpus_counters(uint32_t classes, int *curcpu, uint64_t *buf)
++{
++	(void)classes;
++	(void)curcpu;
++	(void)buf;
++	return KERN_NOT_SUPPORTED;
++}
++
++int
++kpc_get_fixed_counters(uint64_t *counterv)
++{
++	(void)counterv;
++	return KERN_NOT_SUPPORTED;
++}
++
++int
++kpc_get_configurable_counters(uint64_t *counterv, uint64_t pmc_mask)
++{
++	(void)counterv;
++	(void)pmc_mask;
++	return KERN_NOT_SUPPORTED;
++}
++
++boolean_t
++kpc_is_running_fixed(void)
++{
++	return FALSE;
++}
++
++boolean_t
++kpc_is_running_configurable(uint64_t pmc_mask)
++{
++	(void)pmc_mask;
++	return FALSE;
++}
++
++int
++kpc_get_fixed_config(kpc_config_t *configv)
++{
++	(void)configv;
++	return KERN_NOT_SUPPORTED;
++}
++
++int
++kpc_get_configurable_config(kpc_config_t *configv, uint64_t pmc_mask)
++{
++	(void)configv;
++	(void)pmc_mask;
++	return KERN_NOT_SUPPORTED;
++}
++
++int
++kpc_get_rawpmu_config(kpc_config_t *configv)
++{
++	(void)configv;
++	return KERN_NOT_SUPPORTED;
++}
++
++/* ---- 写配置（架构层入口） ---- */
++
++int
++kpc_set_config_arch(struct kpc_config_remote *mp_config)
++{
++	(void)mp_config;
++	return KERN_NOT_SUPPORTED;
++}
++
++int
++kpc_set_period_arch(struct kpc_config_remote *mp_config)
++{
++	(void)mp_config;
++	return KERN_NOT_SUPPORTED;
++}
++
++int
++kpc_set_running_arch(struct kpc_running_remote *mp_config)
++{
++	(void)mp_config;
++	return KERN_NOT_SUPPORTED;
++}
++
++/* ---- 电源管理 / 强制全计数器 ---- */
++
++int
++kpc_force_all_ctrs_arch(task_t task, int val)
++{
++	(void)task;
++	(void)val;
++	return KERN_NOT_SUPPORTED;
++}
++
++int
++kpc_set_sw_inc(uint32_t mask)
++{
++	(void)mask;
++	return KERN_NOT_SUPPORTED;
++}
++
++/* bsd/kern/kern_kpc.c 的 sysctl 读取这个标志（PC 捕获是否可用）：无 PMU 时为 0 */
++int kpc_pc_capture = 0;
+diff --git a/osfmk/kern/processor.c b/osfmk/kern/processor.c
+index aad9f3b..efdc49b 100644
+--- a/osfmk/kern/processor.c
++++ b/osfmk/kern/processor.c
+@@ -148,7 +148,9 @@ processor_set_t         pset_array[MAX_PSETS] = { 0 };
+ 
+ static timer_call_func_t running_timer_funcs[] = {
+ 	[RUNNING_TIMER_QUANTUM] = thread_quantum_expire,
++#if KPERF
+ 	[RUNNING_TIMER_KPERF] = kperf_timer_expire,
++#endif /* KPERF */
+ };
+ static_assert(sizeof(running_timer_funcs) / sizeof(running_timer_funcs[0])
+     == RUNNING_TIMER_MAX, "missing running timer function");
+diff --git a/osfmk/kern/task.c b/osfmk/kern/task.c
+index 24ed326..71a2265 100644
+--- a/osfmk/kern/task.c
++++ b/osfmk/kern/task.c
+@@ -1510,7 +1510,10 @@ task_create_internal(
+ 
+ 	new_task->affinity_space = NULL;
+ 
++#if KPC
+ 	new_task->t_kpc = 0;
++#endif /* KPC */
++	/* local build adaptation: t_kpc 字段本身受 #if KPC 保护，此处赋值原先未加保护 */
+ 
+ 	new_task->pidsuspended = FALSE;
+ 	new_task->frozen = FALSE;
+diff --git a/osfmk/kperf/kperf_kpc.h b/osfmk/kperf/kperf_kpc.h
+index a65fe14..d6c8426 100644
+--- a/osfmk/kperf/kperf_kpc.h
++++ b/osfmk/kperf/kperf_kpc.h
+@@ -31,6 +31,10 @@
+ 
+ #if KPC
+ #include <kern/kpc.h> /* KPC_MAX_COUNTERS */
++#else
++/* local build adaptation: 公开的 xnu-8796.121.2 缺 osfmk/arm64/kpc.c，
++ * KPC/KPERF 选项已关闭，但本头文件仍被 ast.c 等无条件包含，故给一个占位值。 */
++#define KPC_MAX_COUNTERS 1
+ #endif
+ 
+ void kperf_kpc_thread_ast(thread_t thread);
+-- 
+2.39.5 (Apple Git-154)
+

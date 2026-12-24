@@ -1,0 +1,69 @@
+From c9d24481f6ec4df5f7780299a082391671a9d179 Mon Sep 17 00:00:00 2001
+From: port <port@local>
+Date: Thu, 24 Dec 2026 08:04:51 +0800
+Subject: [PATCH] =?UTF-8?q?build:=20=E9=80=82=E9=85=8D=20Xcode=2026=20?=
+ =?UTF-8?q?=E5=B7=A5=E5=85=B7=E9=93=BE=EF=BC=88clang17/iig=EF=BC=89?=
+ =?UTF-8?q?=E7=9A=84=E6=BA=90=E7=A0=81=E7=BA=A7=E6=9C=80=E5=B0=8F=E6=94=B9?=
+ =?UTF-8?q?=E5=8A=A8?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- bsd/sys/uio_internal.h: uio_stackbuf_t 由 aligned char 改为 aligned struct，
+  clang 17 不再允许「元素类型大小非对齐倍数」的数组
+- iokit/IOKit/IORPC.h: KERNEL 下补 kernelContent 字段（12377 ABI），
+  Xcode 26 的 iig 生成的 dispatch 代码会读 rpc.kernelContent
+- iokit/Kernel/IOUserServer.cpp: 唯一构造点填 kernelContent=message
+---
+ bsd/sys/uio_internal.h        | 4 +++-
+ iokit/IOKit/IORPC.h           | 4 ++++
+ iokit/Kernel/IOUserServer.cpp | 3 ++-
+ 3 files changed, 9 insertions(+), 2 deletions(-)
+
+diff --git a/bsd/sys/uio_internal.h b/bsd/sys/uio_internal.h
+index 74a2036..b8c4c55 100644
+--- a/bsd/sys/uio_internal.h
++++ b/bsd/sys/uio_internal.h
+@@ -170,7 +170,9 @@ __END_DECLS
+ #define UIO_SIZEOF( a_iovcount ) \
+ 	( sizeof(struct uio) + UIO_SIZEOF_IOVS(a_iovcount) )
+ 
+-typedef char __attribute__((aligned(_Alignof(union iovecs)))) uio_stackbuf_t;
++/* local build adaptation: clang 17 rejects arrays of over-aligned char */
++typedef struct { char __pad[1]; } __attribute__((aligned(_Alignof(union iovecs)))) uio_stackbuf_t;
++typedef char uio_stackbuf_chk_t[1];
+ 
+ #define UIO_IS_USER_SPACE32( a_uio_t )  \
+ 	( (a_uio_t)->uio_segflg == UIO_USERSPACE32 || (a_uio_t)->uio_segflg == UIO_PHYS_USERSPACE32 || \
+diff --git a/iokit/IOKit/IORPC.h b/iokit/IOKit/IORPC.h
+index 3ded78c..a7f8b5f 100644
+--- a/iokit/IOKit/IORPC.h
++++ b/iokit/IOKit/IORPC.h
+@@ -224,6 +224,10 @@ struct IORPC {
+ 	IORPCMessageMach * reply;
+ 	uint32_t           sendSize;
+ 	uint32_t           replySize;
++#ifdef KERNEL
++	/* local build adaptation: iig from Xcode 26 emits rpc.kernelContent (12377 ABI) */
++	IORPCMessage     * kernelContent;
++#endif /* KERNEL */
+ };
+ typedef struct IORPC IORPC;
+ 
+diff --git a/iokit/Kernel/IOUserServer.cpp b/iokit/Kernel/IOUserServer.cpp
+index 5d1d922..2e7c8d4 100644
+--- a/iokit/Kernel/IOUserServer.cpp
++++ b/iokit/Kernel/IOUserServer.cpp
+@@ -3209,7 +3209,8 @@ IOUserServer::server(ipc_kmsg_t requestkmsg, ipc_kmsg_t * pReply)
+ 		msgout = (typeof(msgout))ikm_header(replykmsg);
+ 	}
+ 
+-	IORPC rpc = { .message = msgin, .reply = msgout, .sendSize = msgin->msgh.msgh_size, .replySize = replyAlloc };
++	IORPC rpc = { .message = msgin, .reply = msgout, .sendSize = msgin->msgh.msgh_size, .replySize = replyAlloc,
++	    .kernelContent = message };
+ 
+ 	if (object) {
+ 		kern_allocation_name_t prior;
+-- 
+2.39.5 (Apple Git-154)
+

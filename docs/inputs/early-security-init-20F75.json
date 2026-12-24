@@ -1,0 +1,60 @@
+{
+  "kernelcache": "/private/tmp/rebase/kc-20F75.thin",
+  "identifier": "com.apple.driver.AppleMobileFileIntegrity",
+  "apple_security_extension": true,
+  "module_load_address": "0xfffffff004e2b640",
+  "module_executable_size": "0xa9d9",
+  "text_exec_segment": {
+    "va": "0xfffffff0056fe000",
+    "size": "0x1d764",
+    "initprot": 5,
+    "maxprot": 5
+  },
+  "stub_island_entries": 235,
+  "stub_island_named": 208,
+  "mac_policy_register_stub": [
+    "0xfffffff00571b488"
+  ],
+  "mac_policy_register_call_sites": [
+    "0xfffffff005706fa4"
+  ],
+  "entries": [
+    {
+      "call_site": "0xfffffff005706fa4",
+      "entry": "0xfffffff005706c54",
+      "prologue": "sub sp, sp, #0xf0",
+      "called_from": [
+        "0xfffffff005706bd8",
+        "0xfffffff005707328"
+      ]
+    }
+  ],
+  "early_security_init": "0xfffffff005706c54",
+  "offset_from_module_load": "0x8db614",
+  "module_segments": {
+    "__TEXT": [
+      "0xfffffff004e2b640",
+      "0xa9d9"
+    ],
+    "__TEXT_EXEC": [
+      "0xfffffff0056fe000",
+      "0x1d764"
+    ],
+    "__DATA": [
+      "0xfffffff007a0c700",
+      "0x489"
+    ],
+    "__DATA_CONST": [
+      "0xfffffff006cb4f80",
+      "0x54b0"
+    ]
+  },
+  "checks": {
+    "aligned_4": true,
+    "inside_text_exec": true,
+    "initprot_rx": true,
+    "maxprot_not_writable": true,
+    "inside_module_segments": true,
+    "is_call_target": true
+  }
+}

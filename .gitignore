@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+# The raw /proc/device-tree pull is 101 MB of one-node-per-directory files; the DTS
+# rendered from it and facts.json are the reviewed form, so only those are tracked.
+inputs/device-facts/*/device-tree/
+*.zip
+build/

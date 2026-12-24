@@ -1,0 +1,14 @@
+# Copy to local.toml (ignored by Git) to point whole categories at local directories. Each
+# subdirectory is one module. The command line (--local, --local-drivers, ...) takes precedence.
+[local]
+drivers = "~/Code/dev/drivers"
+kits = "~/Code/dev/kits"
+
+# The iOS 16 profile pins xnu_version 8796.122.5, which apple-oss-distributions never
+# published as a tag (only 8796.101.5, .121.2 and .141.3 exist). Until that tag appears,
+# point the xnu source at a local tree of the nearest published one - same 121 branch -
+# and record which revision the build actually used. Never edit xnu_version to match a
+# convenient tag: it is measured from the shipped kernelcache and the two differ.
+#
+# [local]
+# xnu = "~/Code/xnu-8796.121.2"

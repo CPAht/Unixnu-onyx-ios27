@@ -1,0 +1,113 @@
+{
+  "ipsw": "/Users/ht/Downloads/iPhone10,3,iPhone10,6_16.5.1_20F75_Restore.ipsw",
+  "member": "kernelcache.release.iphone10b",
+  "member_bytes": 18180996,
+  "decoded_bytes": 50888732,
+  "banner": "Darwin Kernel Version 22.5.0: Thu Jun  8 17:15:05 PDT 2023; root:xnu-8796.122.5~1/RELEASE_ARM64_T8015",
+  "darwin": "22.5.0",
+  "xnu_tag": "8796.122.5",
+  "prelinked_kext_count": 753,
+  "family_versions": {
+    "com.apple.iokit.IOHIDFamily": "2.0.0",
+    "com.apple.iokit.IOGPUFamily": "65.40.15",
+    "com.apple.iokit.IOMobileGraphicsFamily": "343.0.0",
+    "com.apple.iokit.IOStorageFamily": null,
+    "com.apple.iokit.IOSurface": null,
+    "com.apple.kec.corecrypto": null,
+    "com.apple.filesystems.apfs": "2142.122.2",
+    "com.apple.security.sandbox": "300.0",
+    "com.apple.driver.AppleMobileFileIntegrity": null
+  },
+  "segments": {
+    "__TEXT": {
+      "vmaddr": "0xfffffff007004000",
+      "fileoff": 0,
+      "filesize": 753664
+    },
+    "__DATA_CONST": {
+      "vmaddr": "0xfffffff0070bc000",
+      "fileoff": 753664,
+      "filesize": 1015808
+    },
+    "__TEXT_EXEC": {
+      "vmaddr": "0xfffffff0071b4000",
+      "fileoff": 1769472,
+      "filesize": 6799360
+    },
+    "__KLD": {
+      "vmaddr": "0xfffffff007830000",
+      "fileoff": 8568832,
+      "filesize": 16384
+    },
+    "__LASTDATA_CONST": {
+      "vmaddr": "0xfffffff007834000",
+      "fileoff": 8585216,
+      "filesize": 16384
+    },
+    "__LAST": {
+      "vmaddr": "0xfffffff007838000",
+      "fileoff": 8601600,
+      "filesize": 16384
+    },
+    "__KLDDATA": {
+      "vmaddr": "0xfffffff00783c000",
+      "fileoff": 8617984,
+      "filesize": 16384
+    },
+    "__DATA": {
+      "vmaddr": "0xfffffff007840000",
+      "fileoff": 8634368,
+      "filesize": 147456
+    },
+    "__BOOTDATA": {
+      "vmaddr": "0xfffffff0078ec000",
+      "fileoff": 8781824,
+      "filesize": 262144
+    },
+    "__PRELINK_TEXT": {
+      "vmaddr": "0xfffffff004dd0000",
+      "fileoff": 9928704,
+      "filesize": 8142848
+    },
+    "__PRELINK_INFO": {
+      "vmaddr": "0xfffffff007bb8000",
+      "fileoff": 47579136,
+      "filesize": 3309568
+    },
+    "__PLK_TEXT_EXEC": {
+      "vmaddr": "0xfffffff005594000",
+      "fileoff": 18071552,
+      "filesize": 23904256
+    },
+    "__PRELINK_DATA": {
+      "vmaddr": "0xfffffff007a04000",
+      "fileoff": 45793280,
+      "filesize": 1785856
+    },
+    "__PLK_DATA_CONST": {
+      "vmaddr": "0xfffffff006c60000",
+      "fileoff": 41975808,
+      "filesize": 3817472
+    },
+    "__PLK_LLVM_COV": {
+      "vmaddr": "0xfffffff007bb8000",
+      "fileoff": 47579136,
+      "filesize": 0
+    },
+    "__PLK_LINKEDIT": {
+      "vmaddr": "0xfffffff007bb8000",
+      "fileoff": 47579136,
+      "filesize": 0
+    },
+    "__LINKINFO": {
+      "vmaddr": "0xfffffff00792c000",
+      "fileoff": 9043968,
+      "filesize": 278528
+    },
+    "__LINKEDIT": {
+      "vmaddr": "0xfffffff007970000",
+      "fileoff": 9322496,
+      "filesize": 601176
+    }
+  }
+}

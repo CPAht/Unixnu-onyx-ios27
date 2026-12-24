@@ -1,0 +1,53 @@
+{
+  "action": "deploy",
+  "utc": "2026-12-24T03:30:07+00:00",
+  "android_slot": "b",
+  "standby_slot": "a",
+  "image": "/Users/ht/Doubao/chats/2026-12-24/new-chat-2/UniXNU/out/onyx/ios-16.5.1-20F75/onyx_ios16/boot/boot-onyx.img",
+  "image_sha256": "e231da98a25ae49a9a5420ceb2c562d3d8dd1ca10d13835703cc4a32f83acaaa",
+  "image_bytes": 11194368,
+  "vbmeta": "/Users/ht/Downloads/onyx_images_OS4.0.4.0.XOLCNXM_17.0/images/vbmeta.img",
+  "vbmeta_sha256": "4715f98aac31b9d1b8e2cb162d13545737996de3fa66ec43e030b1c1a2743543",
+  "pre": {
+    "product": "onyx",
+    "serialno": "8b882c23",
+    "current-slot": "b",
+    "slot-count": "2",
+    "slot-unbootable:a": "a: yes",
+    "slot-unbootable:b": "b: no",
+    "slot-successful:a": "a: yes",
+    "slot-successful:b": "b: no",
+    "slot-retry-count:a": "a: 6",
+    "slot-retry-count:b": "b: 6",
+    "unlocked": "yes",
+    "secure": "yes",
+    "partition-size:boot_a": "boot_a:  0x6000000",
+    "partition-size:boot_b": "boot_b:  0x6000000",
+    "partition-size:vbmeta_a": "vbmeta_a:  0x20000",
+    "partition-size:vbmeta_b": "vbmeta_b:  0x20000",
+    "device_present": true
+  },
+  "steps": [
+    {
+      "cmd": "fastboot --disable-verification --disable-verity flash vbmeta_a /Users/ht/Downloads/onyx_images_OS4.0.4.0.XOLCNXM_17.0/images/vbmeta.img",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "Fetching super (offset=0, size=100000)             FAILED (fetch:super:0x00000000:0x00100000 request failed: remote: 'unknown command')\nFailed to fetch first 1048576 bytes of super partition\nRewriting vbmeta struct at offset: 0\nSending 'vbmeta_a' (12 KB)                         OKAY [  0.002s]\nWriting 'vbmeta_a'                                 OKAY [  0.047s]\nFinished. Total time: 0.405s"
+    },
+    {
+      "cmd": "fastboot flash boot_a /Users/ht/Doubao/chats/2026-12-24/new-chat-2/UniXNU/out/onyx/ios-16.5.1-20F75/onyx_ios16/boot/boot-onyx.img",
+      "rc": 0,
+      "stdout": "",
+      "stderr": "Fetching super (offset=0, size=100000)             FAILED (fetch:super:0x00000000:0x00100000 request failed: remote: 'unknown command')\nFailed to fetch first 1048576 bytes of super partition\nSending 'boot_a' (10932 KB)                        OKAY [  0.257s]\nWriting 'boot_a'                                   OKAY [  0.056s]\nFinished. Total time: 0.353s"
+    },
+    {
+      "cmd": "fastboot --set-active a",
+      "rc": 1,
+      "stdout": "",
+      "stderr": "fastboot: usage: unknown command a"
+    }
+  ],
+  "wrote_android_slot": false,
+  "ok": false,
+  "rollback": "run: device-deploy.py rollback"
+}

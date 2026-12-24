@@ -1,0 +1,14 @@
+# Provisional minimal bring-up configuration, not hardware-qualified.
+# UFS/GPU stay disabled until SM8735 implementations and board inputs are reviewed.
+CONFIG_XNU_SOURCE_CORECRYPTO14=y
+CONFIG_XNU_SOURCE_PTHREAD=y
+CONFIG_XNU_ARM_DT_PLATFORM=y
+CONFIG_XNU_ARMCPU=y
+CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
+# CONFIG_XNU_NATIVE_UFS is not set
+# CONFIG_XNU_NATIVE_ADRENO is not set
+#
+# iOS 16.5.1 variant: identical to onyx_defconfig on purpose. The kernel-generation
+# change lives in the OS profile (profiles/os/ios-16.5.1-20F75) and in the patch series,
+# not in this fragment - a defconfig difference here would be a claim about 8792 that has
+# no build behind it yet. Keep both files in step until the 8792 kernel builds.

@@ -1,0 +1,13 @@
+# OS-layer XNU patch series for iOS 16.5.1 (XNU 8792).
+#
+# Empty on purpose: nothing in the upstream OS layer applies to this kernel generation.
+# The 17.7.11 series is
+#     component:XnuPrelink/patches/xnu-10063.141.1-security-init.patch
+#     component:XnuPrelink/patches/xnu-10063.141.1-sparse-index.patch
+# and both patch 10063 source. Porting them (and the arch layer's 56 patches) to 8792 is
+# the work this profile is waiting for, not a file to be copied: see docs/IOS16-PROFILE.md.
+#
+# Add each ported patch here in order, one line each, with the layer prefix the tools
+# expect:
+#     component:XnuPrelink/patches/xnu-8792.xx.y-security-init.patch
+#     component:XnuPrelink/patches/xnu-8792.xx.y-sparse-index.patch

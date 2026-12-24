@@ -1,0 +1,180 @@
+# OS profile: iOS 16.5.1 (20F75) on arm64
+#
+# Why this profile exists: UniXNU upstream ships profiles/os/ipados-17.7.11-21H461,
+# ipados-26.5.2-23F84, ipados-27.0.1-24A446 and macos-27.3-26C5035r. Every one of them
+# pins XNU 10063/12377 (Darwin 23/26/27). 20F75 runs xnu-8796.122.5 / Darwin 22.5.0 -
+# a different kernel generation - so it needs its own profile rather than an --os
+# override. Both numbers below are read from the shipped kernelcache, not from a release
+# table: scripts/read-xnu-facts.py prints the banner they come from.
+#
+# Target userland: iPhone10,6 (d22ap, A11 / T8015, board id 6, chip id 0x8015 = 32789).
+# A11 is the newest Apple SoC whose kernel is plain arm64, not arm64e, which is why it
+# pairs with this tree's arm64 (4 KiB or 16 KiB) page-table support at all. Do not point
+# this profile at an A12 or later IPSW: those need profiles/arch/arm64e and the
+# arm64e OS work described in docs/porting/arm64e.md.
+#
+# Values marked REQUIRED_ cannot be derived from the IPSW alone and are not guessed here:
+# the build is supposed to fail closed until they are filled from the sources named in
+# each comment. See docs/IOS16-PROFILE.md for the fill order.
+
+["os"]
+"name" = "ios-16.5.1-20F75"
+# Darwin 22.5.0: the release Apple shipped the same day as 20F75 (macOS 13.4.1 is 22.5.0).
+# Confirm from the decompressed kernelcache version string before pinning the XNU tag.
+"darwin" = "22.5.0"
+# The kernel tag suffix only - scripts/unixnu/feeds.py composes the git ref as
+# "xnu-" + xnu_version, so the value below asks for the tag xnu-8796.122.5. Measured from
+# the banner of kernelcache.release.iphone10b:
+#   Darwin Kernel Version 22.5.0: Thu Jun  8 17:15:05 PDT 2023;
+#   root:xnu-8796.122.5~1/RELEASE_ARM64_T8015
+# NOTE (measured 2026-12-24): apple-oss-distributions publishes only xnu-8796.101.5,
+# xnu-8796.121.2 and xnu-8796.141.3 - the git ref for xnu-8796.122.5 answers 404, so the
+# feeds resolution of this profile cannot fetch the exact shipped kernel. The value stays
+# as measured; the build has to point the xnu source at a local tree instead (see
+# local.toml.example and docs/REBASE-8796.md, where the 56-patch series was measured
+# against 8796.121.2: 44 apply strictly, 45 with GNU patch, 11 need work).
+"xnu_version" = "8796.122.5"
+# REQUIRED: a 40-character commit in the XNU source the build fetches. Pin the tag above,
+# not a branch, and record the commit that the tag resolves to.
+"xnu_revision" = "REQUIRED_XNU_COMMIT"
+# REQUIRED: DriverKit / trust-cache source tags for this kernel generation. Upstream's
+# values (xnu-10063.121.3 / xnu-8796.101.5) belong to the 17.7.11 profile. Note the trap:
+# upstream's trustcache_tag is already an 8796 tag, which does not make it this kernel's
+# tag - the trust cache source and the kernel source are pinned separately. Both drive
+# kext builds and have to be re-picked for 8796.122.5.
+"driverkit_tag" = "REQUIRED_DRIVERKIT_TAG"
+"trustcache_tag" = "REQUIRED_TRUSTCACHE_TAG"
+# The ABI revisions of the Apple kexts the native drivers link against, as
+# "<Family>-<CFBundleVersion>" read out of the 20F75 kernelcache's
+# _PrelinkInfoDictionary (753 prelinked kexts) by scripts/read-xnu-facts.py. Upstream's
+# 17.7.11 values do not describe this kernel: IOHIDFamily alone moves from 2.0.0 here to
+# 2031.120.4 there, so copying them would link against the wrong vtable layout.
+"abi" = ["IOGPUFamily-65.40.15", "IOHIDFamily-2.0.0", "IOMobileGraphicsFamily-343.0.0"]
+
+
+["ipsw"]
+# REQUIRED: the 20F75 restore image for iPhone10,6. Use a mirror or a local path; never
+# commit an IPSW. `scripts/read-ipsw-inputs.py <ipsw> --device-class d22ap` prints every
+# value below from the file itself, which is how the hashes here were produced.
+"url" = "REQUIRED_IPSW_URL"
+"product" = "iPhone10,6"
+"version" = "16.5.1"
+"build" = "20F75"
+"device_class" = "d22ap"
+"chip_id" = 32789
+"board_id" = 6
+"fetch" = ["KernelCache", "DeviceTree", "StaticTrustCache", "Cryptex1,SystemTrustCache"]
+
+# sha256 of the disk images this profile consumes, measured from 20F75 (see inputs/ios16-ipsw.json).
+["ipsw"."sha256"]
+"096-03536-088.dmg" = "b39561913c79979834e7b253ffa2fbe7fb86a6f819435e93efbc9bdd719ae41a"
+"096-04666-083.dmg" = "52f6f7d24e1fedfffd23f6d6e2b5691eb7cef6f28fe6222f22f93a92cd9b2aa0"
+
+
+["kernel"]
+
+["kernel"."prelink"]
+# The prelink kit is shared, but every number it consumes is kernel-generation specific.
+"tool" = "kits/XnuPrelink/emit_prelink.py"
+"kernel" = "REQUIRED_XNU_BUILD_OUTPUT"
+# Measured: sha256 of kernelcache.release.iphone10b inside 20F75 (18,180,996 bytes).
+"kernelcache_sha256" = "76dcad519bc725d5fa2621b89fa4f1cba298f785cee9b8d52c1c820f1039db02"
+# Measured, not inherited: the link addresses this tree's 8796 build fixes
+# (builds/RELEASE_ARM64_BCM2837/mach.release.bcm2837, __TEXT and __PRELINK_TEXT).
+"kernel_text_address" = "0xfffffff007004000"
+"prelink_text_address" = "0xfffffff004004000"
+# The slide is the one number the 20F75 image cannot supply: kext extents in that cache sit
+# in the 0xfffffff005..0xfffffff009 window and this kernel maps __PRELINK_TEXT lower.
+# -0x1000000 is the upstream 17.7.11 value and it is now *checked* for 8796: with it, all
+# 30 component segments land outside every native segment (scripts/audit-prelink-onyx.py,
+# check A6) and inside 64-bit space. A different slide would have to pass the same check.
+"slide" = -16777216
+# Derived, not copied: 0xfffffff005706c54 is the entry of the one routine inside 20F75's
+# com.apple.driver.AppleMobileFileIntegrity that calls mac_policy_register (its
+# mac_policy_conf.mpc_name is the cstring "Apple Mobile File Integrity" at 0xfffffff004e2fa74;
+# the call leaves from 0xfffffff005706fa4 through the module's stub 0xfffffff00571b488).
+# The cache is stripped (module nsyms = 0), so this is recovered from code structure by
+# scripts/find-early-security-init.py: stub island -> named kernel target -> call site ->
+# enclosing entry, which must be a `bl` target whose descent reaches the call and whose first
+# instruction is a prologue. Repeating the same derivation on 20H392 (16.7.16) lands on the
+# same function at the same __TEXT_EXEC offset 0x8c54, which is why the value is trusted as a
+# structural fact. It is still *not* runtime evidence: mac_policy_register has never run on
+# the device from this kernel.
+"early_security_init" = "0xfffffff005706c54"
+# Carried over from the 17.7.11 profile as a starting point only: this list is the set of
+# prelinked kext roots the prelink emits, and it must be re-derived for 8796 before the
+# kernel is trusted. A stale entry is a silently unlinked kext, not a build error.
+"roots" = ["com.apple.AppleFSCompression.AppleFSCompressionTypeZlib", "com.apple.driver.AppleARMPlatform", "com.apple.driver.AppleARMWatchdogTimer", "com.apple.driver.AppleAudioClockLibs", "com.apple.driver.AppleEffaceableStorage", "com.apple.driver.AppleIISController", "com.apple.driver.AppleM2ScalerCSCDriver", "com.apple.driver.AppleMobileFileIntegrity", "com.apple.driver.ApplePMGR", "com.apple.driver.IODARTFamily", "com.apple.filesystems.apfs", "com.apple.iokit.CoreAnalyticsFamily", "com.apple.iokit.IOAVFamily", "com.apple.iokit.IOAudio2Family", "com.apple.iokit.IOCECFamily", "com.apple.iokit.IOCryptoAcceleratorFamily", "com.apple.iokit.IOGPUFamily", "com.apple.iokit.IOHDCPFamily", "com.apple.iokit.IOMobileGraphicsFamily", "com.apple.iokit.IOReportFamily", "com.apple.iokit.IOSlowAdaptiveClockingFamily", "com.apple.iokit.IOStorageFamily", "com.apple.iokit.IOSurface", "com.apple.kec.Libm", "com.apple.kec.corecrypto", "com.apple.kext.AppleMatch", "com.apple.kext.CoreTrust", "com.apple.security.AppleImage4", "com.apple.security.sandbox", "com.apple.iokit.IOHIDFamily", "com.apple.iokit.IOHIDEventDriver"]
+
+
+
+["payload"]
+# REQUIRED: binary edits against the 16.5.1 dyld shared cache. Upstream's entries are
+# "<file>,<offset>,<expected>,<replacement>" triples read out of the 17.x caches; the
+# 16.5.1 addresses and the instruction pairs differ. An empty list boots only if no fixup
+# is actually needed, which is not the assumption to start from.
+"text_fixups" = []
+# Measured from 20F75: StaticTrustCache and Cryptex1,SystemTrustCache.
+"trust_cache_sha256" = ["4cc45f38b03cad48802ab2e0f5bdc5f8f9e87a6d4880d3ee9e3bf0eb1a3e71bc", "a6be7b4d14eedd1c7940fa15fa3f06ec77aeecd11ba9e64a971bcd6e5fffde05"]
+
+
+["adt"]
+
+# iPhone10,6 = d22ap. Both iPhone10,x identities in 20F75 share chip id 0x8015;
+# ApBoardID separates them (0x06 = d22ap, 0x0E = d221ap).
+["adt"."root"]
+
+["adt"."root"."string"]
+"model" = "iPhone10,6"
+"target-type" = "D22"
+"compatible" = "D22AP"
+
+
+
+["adt"."chosen"]
+
+["adt"."chosen"."string"]
+"osenvironment" = "main"
+"crypto-hash-method" = "sha2-384"
+
+
+["adt"."chosen"."u32"]
+"certificate-production-status" = 0
+"effective-production-status-ap" = 0
+"certificate-security-mode" = 1
+"effective-security-mode-sep" = 1
+"amfi-only-platform-code" = 1
+
+
+["adt"."product"]
+
+["adt"."product"."string"]
+"product-name" = "iPhone X"
+"product-description" = "iPhone X"
+"artwork-device-idiom" = "phone"
+"artwork-display-gamut" = "P3"
+"compatible-device-fallback" = "iPhone10,3"
+
+["adt"."product"."u32"]
+"artwork-device-subtype" = 2436
+"artwork-scale-factor" = 3
+
+# The 20-byte product id libMobileGestalt looks up (MGGetProductType). Measured, not
+# inherited: Firmware/all_flash/DeviceTree.d22ap.im4p in the 20F75 restore image carries
+# /product/product-id as twenty zero bytes (the im4p payload is LZFSE, "bvx2", 186,040 B
+# decoded; name length 11, value length 0x14, value all zero). iBoot fills the property
+# from the device identity at boot, so the shipping tree cannot supply a per-unit value and
+# the donor row upstream carries (J120's 0x80ac7ae0) belongs to another product type. Zeroes
+# are therefore what Apple publishes for d22ap; a real unit dump is needed only if a later
+# step has to match MGGetProductType byte for byte.
+["adt"."product"."bytes"]
+"product-id" = "0000000000000000000000000000000000000000"
+
+
+[userdata]
+# Disk images of this OS, in window order; the device sets the partition geometry.
+windows = [{ name = "OS", component = "OS" }, { name = "SystemOS", component = "Cryptex1,SystemOS", optional = true }]
+
+[root]
+# REQUIRED: the APFS volume UUID the root policy signs, read after the OS image is built.
+os_volume_uuid = "REQUIRED_OS_VOLUME_UUID"

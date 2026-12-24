@@ -1,0 +1,51 @@
+{
+  "dir": "/Users/ht/Downloads/onyx_global_images_OS4.0.2.0.XOLMIXM_17.0/images",
+  "boot_images": [
+    {
+      "file": "boot.img",
+      "bytes": 100663296,
+      "header_version": 4,
+      "kernel_size": 36801024,
+      "ramdisk_size": 0,
+      "os_version": "0x0",
+      "header_size": 1584,
+      "cmdline": "",
+      "kernel_first_nonzero": 2512,
+      "kernel_lead_bytes": "4d5a40fa19ec7314",
+      "kernel_payload": "PE",
+      "kernel_pe_machine": "AA64 (arm64)"
+    },
+    {
+      "file": "init_boot.img",
+      "bytes": 8388608,
+      "header_version": 4,
+      "kernel_size": 0,
+      "ramdisk_size": 2588412,
+      "os_version": "0x0",
+      "header_size": 1584,
+      "cmdline": ""
+    },
+    {
+      "file": "vendor_boot.img",
+      "bytes": 100663296,
+      "error": "not an Android boot image (magic b'VNDRBOOT')"
+    }
+  ],
+  "dtbo": {
+    "file": "dtbo.img",
+    "bytes": 18874368,
+    "magic_ok": true,
+    "total_size": 440332,
+    "header_size": 32,
+    "entry_size": 32,
+    "entry_count": 1,
+    "entries_offset": 32,
+    "page_size": 4096,
+    "version": 0
+  },
+  "partitions": {
+    "super.img": 9815279868,
+    "boot.img": 100663296,
+    "dtbo.img": 18874368
+  }
+}

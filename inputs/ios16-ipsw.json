@@ -1,0 +1,56 @@
+{
+  "ipsw": "/Users/ht/Downloads/iPhone10,3,iPhone10,6_16.5.1_20F75_Restore.ipsw",
+  "ipsw_bytes": 6165698328,
+  "product_version": "16.5.1",
+  "product_build": "20F75",
+  "device_class": "d22ap",
+  "board_id_hex": "0x6",
+  "board_id": 6,
+  "chip_id_hex": "0x8015",
+  "chip_id": 32789,
+  "minimum_system_partition_mib": 5368,
+  "members": {
+    "KernelCache": {
+      "path": "kernelcache.release.iphone10b",
+      "bytes": 18180996,
+      "digest_manifest": "01461aba8016fb5fa68747f3b06176c25db54de4963a99f10d9e3d851a61ca3e95bc1457dcd627eec10b67129760a515",
+      "sha256": "76dcad519bc725d5fa2621b89fa4f1cba298f785cee9b8d52c1c820f1039db02"
+    },
+    "DeviceTree": {
+      "path": "Firmware/all_flash/DeviceTree.d22ap.im4p",
+      "bytes": 33694,
+      "digest_manifest": "d1449ee019ffc3cc6aa7e547ed32b7c43e06384b164616c483940788c7a17ca21e1bf4a3ddc164882d7426334b06365f",
+      "sha256": "51e7e42b74fb5e4cf5c7c1eed30b3d79ec829edfe8c0884c2e7839ddf62a4853"
+    },
+    "StaticTrustCache": {
+      "path": "Firmware/096-04088-082.dmg.trustcache",
+      "bytes": 66265,
+      "digest_manifest": "cd803be9938f90aee650bea3545473dc93f16e0e61c529d39f9d1af4588e7176a4eac06e0ee51925cd772ad11b09def3",
+      "sha256": "4cc45f38b03cad48802ab2e0f5bdc5f8f9e87a6d4880d3ee9e3bf0eb1a3e71bc"
+    },
+    "Cryptex1,SystemTrustCache": {
+      "path": "Firmware/096-04666-083.dmg.trustcache",
+      "bytes": 1511,
+      "digest_manifest": "b8a93324d57499cf08d724d519d8eaef8d67f9a5de511327ea14550cd192490046fcd0054bc0cf5937e3c65df47975c0",
+      "sha256": "a6be7b4d14eedd1c7940fa15fa3f06ec77aeecd11ba9e64a971bcd6e5fffde05"
+    },
+    "Cryptex1,AppTrustCache": {
+      "path": "Firmware/096-03536-088.dmg.trustcache",
+      "bytes": 767,
+      "digest_manifest": "dd90446915cfc8da789e9dd525b6e4590d277dd271d06534c4719d7cac3ab11bff4bf1e7cc1c14f48dfea19ca09615db",
+      "sha256": "e1072073b47053308cf45c199932af9f3c42d66450a2e2bd24e86d2ebc6ee230"
+    },
+    "Cryptex1,SystemOS": {
+      "path": "096-04666-083.dmg",
+      "bytes": 2745171968,
+      "digest_manifest": "7824901a9be21161cc481a6960b2005d2d921b9cc343beefc8c10c4590cbb4c16af41e17d5eaf8b9e10108a16d122616",
+      "sha256": "52f6f7d24e1fedfffd23f6d6e2b5691eb7cef6f28fe6222f22f93a92cd9b2aa0"
+    },
+    "Cryptex1,AppOS": {
+      "path": "096-03536-088.dmg",
+      "bytes": 10485760,
+      "digest_manifest": "6c165a2f1018dfb9636c3f26f6fa4a759d85ea2c5fea13c2897260f19551d6de9ff262bd87ad729258d903a4d6ddca64",
+      "sha256": "b39561913c79979834e7b253ffa2fbe7fb86a6f819435e93efbc9bdd719ae41a"
+    }
+  }
+}

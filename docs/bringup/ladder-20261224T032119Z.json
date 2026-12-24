@@ -1,0 +1,1835 @@
+{
+  "boot_command": {
+    "argv": "fastboot -s 8b882c23 boot /Users/ht/Doubao/chats/2026-12-24/new-chat-2/UniXNU/out/onyx/ios-16.5.1-20F75/onyx_ios16/boot/boot-probe.img",
+    "exit_code": 1,
+    "started_utc": "2026-12-24T03:19:19.635970Z",
+    "stderr": "ERROR: could not clear input pipe; result e00002ed, ignoring...\nERROR: could not clear output pipe; result e00002ed, ignoring....\nSending 'boot.img' (3908 KB)                       FAILED (usb_write failed with status e00002c0)\nfastboot: error: Command failed\n",
+    "stdout": "",
+    "timed_out": false
+  },
+  "bootloader": {
+    "command": {
+      "argv": "fastboot -s 8b882c23 reboot-bootloader",
+      "exit_code": 0,
+      "stderr": "Rebooting into bootloader                          OKAY [  0.000s]\nFinished. Total time: 0.000s\n",
+      "stdout": "",
+      "timed_out": false
+    },
+    "fresh": true,
+    "performed": true,
+    "requested": true,
+    "serial": "8b882c23",
+    "succeeded": true
+  },
+  "confirmation": {
+    "actual_sha256": "5b1d8530ef4d4dfedd7ab2615ba2532f2d9ac84fb9365e93800843d2a4f53d9c",
+    "confirmed_sha256": "5b1d8530ef4d4dfedd7ab2615ba2532f2d9ac84fb9365e93800843d2a4f53d9c",
+    "matches": true
+  },
+  "controls": [],
+  "evidence_class": "on-device observation captured by scripts/device-ladder.py; the module's own unit tests are mocked host-side evidence and say nothing about the phone",
+  "generated_at": "2026-12-24T03:21:19.715541Z",
+  "host": {
+    "argv": [
+      "scripts/device-ladder.py",
+      "boot",
+      "--image",
+      "../UniXNU/out/onyx/ios-16.5.1-20F75/onyx_ios16/boot/boot-probe.img",
+      "--confirm-sha256",
+      "5b1d8530ef4d4dfedd7ab2615ba2532f2d9ac84fb9365e93800843d2a4f53d9c",
+      "--cold-restart"
+    ],
+    "device_repo": "/Users/ht/Doubao/chats/2026-12-24/new-chat-2/UniXNU-onyx-ios16",
+    "options": {
+      "boot_timeout": 180.0,
+      "cold_restart": true,
+      "cold_restart_timeout": 60.0,
+      "min_absence_seconds": 10.0,
+      "observe_seconds": 120.0,
+      "poll_interval": 1.0
+    },
+    "platform": "macOS-15.8.3-x86_64-i386-64bit-Mach-O",
+    "python": "3.14.7"
+  },
+  "image": {
+    "bytes": 4001792,
+    "header": {
+      "arm64_magic": "ARMd",
+      "boot_magic": "ANDROID!",
+      "code0": "0x10000801",
+      "code1": "0x1400000f",
+      "flags": 0,
+      "header_alignment": 4096,
+      "header_size": 1584,
+      "header_version": 4,
+      "image_size": 3145984,
+      "image_size_hex": "0x300100",
+      "kernel_field_offset": 4096,
+      "kernel_field_offset_hex": "0x1000",
+      "kernel_size": 3991007,
+      "ramdisk_size": 0,
+      "text_offset": 0,
+      "text_offset_hex": "0x0",
+      "text_offset_position": "0x1008"
+    },
+    "path": "/Users/ht/Doubao/chats/2026-12-24/new-chat-2/UniXNU/out/onyx/ios-16.5.1-20F75/onyx_ios16/boot/boot-probe.img",
+    "sha256": "5b1d8530ef4d4dfedd7ab2615ba2532f2d9ac84fb9365e93800843d2a4f53d9c"
+  },
+  "post_device_state": {
+    "fastboot_devices": [],
+    "usb": {
+      "available": false,
+      "devices": [],
+      "root": "/sys/bus/usb/devices"
+    },
+    "utc": "2026-12-24T03:21:19.713003Z"
+  },
+  "pre_device_state": {
+    "fastboot_devices": [
+      {
+        "serial": "8b882c23",
+        "state": "fastboot"
+      }
+    ],
+    "fastboot_exit_code": 0,
+    "fastboot_raw": "8b882c23\t fastboot",
+    "usb": {
+      "available": false,
+      "devices": [],
+      "root": "/sys/bus/usb/devices"
+    },
+    "utc": "2026-12-24T03:19:19.239447Z"
+  },
+  "record_kind": "on_device_attempt",
+  "safety": {
+    "adb_subcommands": [
+      "devices"
+    ],
+    "device_command_templates": [
+      "fastboot devices",
+      "fastboot -s <serial> devices",
+      "fastboot -s <serial> getvar <getvar-name>",
+      "fastboot -s <serial> reboot-bootloader",
+      "fastboot -s <serial> reboot",
+      "fastboot -s <serial> boot <image>",
+      "adb devices",
+      "adb -s <serial> devices"
+    ],
+    "device_commands_run": [
+      "fastboot devices",
+      "fastboot -s 8b882c23 reboot-bootloader",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 boot /Users/ht/Doubao/chats/2026-12-24/new-chat-2/UniXNU/out/onyx/ios-16.5.1-20F75/onyx_ios16/boot/boot-probe.img",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices",
+      "fastboot -s 8b882c23 devices"
+    ],
+    "fastboot_subcommands": [
+      "devices",
+      "getvar",
+      "reboot-bootloader",
+      "reboot",
+      "boot"
+    ],
+    "forbidden_argument_substrings": [
+      "flash",
+      "erase",
+      "oem",
+      "format",
+      "write",
+      "wipe",
+      "set_active",
+      "set-active",
+      "sideload",
+      "update",
+      "partition"
+    ],
+    "getvar_names": [
+      "product",
+      "current-slot",
+      "unlocked",
+      "slot-unlocked",
+      "version-bootloader",
+      "version-baseband"
+    ],
+    "partition_writes_possible": false,
+    "single_process_choke_point": "run_device_command"
+  },
+  "schema_version": 1,
+  "timeline": [
+    {
+      "elapsed_s": 0.216,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "cold_restart",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:19.380483Z"
+    },
+    {
+      "elapsed_s": 0.539,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:19.703631Z"
+    },
+    {
+      "elapsed_s": 1.608,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:20.772216Z"
+    },
+    {
+      "elapsed_s": 2.671,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:21.835327Z"
+    },
+    {
+      "elapsed_s": 3.741,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:22.905854Z"
+    },
+    {
+      "elapsed_s": 4.811,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:23.975376Z"
+    },
+    {
+      "elapsed_s": 5.956,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:25.120745Z"
+    },
+    {
+      "elapsed_s": 7.03,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:26.194555Z"
+    },
+    {
+      "elapsed_s": 8.095,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:27.259856Z"
+    },
+    {
+      "elapsed_s": 9.172,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:28.336701Z"
+    },
+    {
+      "elapsed_s": 10.245,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:29.409287Z"
+    },
+    {
+      "elapsed_s": 11.315,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:30.479585Z"
+    },
+    {
+      "elapsed_s": 12.388,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:31.552220Z"
+    },
+    {
+      "elapsed_s": 13.452,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:32.616918Z"
+    },
+    {
+      "elapsed_s": 14.53,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:33.694890Z"
+    },
+    {
+      "elapsed_s": 15.602,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:34.767157Z"
+    },
+    {
+      "elapsed_s": 16.67,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:35.834848Z"
+    },
+    {
+      "elapsed_s": 17.747,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:36.911643Z"
+    },
+    {
+      "elapsed_s": 18.816,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:37.980953Z"
+    },
+    {
+      "elapsed_s": 19.898,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:39.062619Z"
+    },
+    {
+      "elapsed_s": 20.966,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:40.131026Z"
+    },
+    {
+      "elapsed_s": 22.038,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:41.202469Z"
+    },
+    {
+      "elapsed_s": 23.108,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:42.272677Z"
+    },
+    {
+      "elapsed_s": 24.184,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:43.349348Z"
+    },
+    {
+      "elapsed_s": 25.253,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:44.418483Z"
+    },
+    {
+      "elapsed_s": 26.328,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:45.493123Z"
+    },
+    {
+      "elapsed_s": 27.401,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:46.566241Z"
+    },
+    {
+      "elapsed_s": 28.475,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:47.640045Z"
+    },
+    {
+      "elapsed_s": 29.538,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:48.703380Z"
+    },
+    {
+      "elapsed_s": 30.608,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:49.773101Z"
+    },
+    {
+      "elapsed_s": 31.684,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:50.849182Z"
+    },
+    {
+      "elapsed_s": 32.751,
+      "fastboot_exit_code": 0,
+      "fastboot_present": true,
+      "fastboot_serials": [
+        "8b882c23"
+      ],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:51.916632Z"
+    },
+    {
+      "elapsed_s": 33.818,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:52.982766Z"
+    },
+    {
+      "elapsed_s": 34.89,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:54.055160Z"
+    },
+    {
+      "elapsed_s": 35.963,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:55.128551Z"
+    },
+    {
+      "elapsed_s": 37.03,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:56.195036Z"
+    },
+    {
+      "elapsed_s": 38.154,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:57.319774Z"
+    },
+    {
+      "elapsed_s": 39.226,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:58.391825Z"
+    },
+    {
+      "elapsed_s": 40.296,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:19:59.461601Z"
+    },
+    {
+      "elapsed_s": 41.424,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:00.589427Z"
+    },
+    {
+      "elapsed_s": 42.484,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:01.649999Z"
+    },
+    {
+      "elapsed_s": 43.562,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:02.727795Z"
+    },
+    {
+      "elapsed_s": 44.631,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:03.795980Z"
+    },
+    {
+      "elapsed_s": 45.691,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:04.856666Z"
+    },
+    {
+      "elapsed_s": 46.766,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:05.931355Z"
+    },
+    {
+      "elapsed_s": 47.845,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:07.010891Z"
+    },
+    {
+      "elapsed_s": 48.934,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:08.100074Z"
+    },
+    {
+      "elapsed_s": 50.0,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:09.165934Z"
+    },
+    {
+      "elapsed_s": 51.07,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:10.236152Z"
+    },
+    {
+      "elapsed_s": 52.135,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:11.301136Z"
+    },
+    {
+      "elapsed_s": 53.2,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:12.366024Z"
+    },
+    {
+      "elapsed_s": 54.266,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:13.432345Z"
+    },
+    {
+      "elapsed_s": 55.391,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:14.557116Z"
+    },
+    {
+      "elapsed_s": 56.464,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:15.629332Z"
+    },
+    {
+      "elapsed_s": 57.525,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:16.690601Z"
+    },
+    {
+      "elapsed_s": 58.594,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:17.760281Z"
+    },
+    {
+      "elapsed_s": 59.686,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:18.852352Z"
+    },
+    {
+      "elapsed_s": 60.75,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:19.915660Z"
+    },
+    {
+      "elapsed_s": 61.817,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:20.982788Z"
+    },
+    {
+      "elapsed_s": 62.885,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:22.050818Z"
+    },
+    {
+      "elapsed_s": 63.947,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:23.112648Z"
+    },
+    {
+      "elapsed_s": 65.017,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:24.182618Z"
+    },
+    {
+      "elapsed_s": 66.084,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:25.250128Z"
+    },
+    {
+      "elapsed_s": 67.147,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:26.313422Z"
+    },
+    {
+      "elapsed_s": 68.215,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:27.381424Z"
+    },
+    {
+      "elapsed_s": 69.286,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:28.451793Z"
+    },
+    {
+      "elapsed_s": 70.353,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:29.519641Z"
+    },
+    {
+      "elapsed_s": 71.425,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:30.590948Z"
+    },
+    {
+      "elapsed_s": 72.49,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:31.656637Z"
+    },
+    {
+      "elapsed_s": 73.561,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:32.727651Z"
+    },
+    {
+      "elapsed_s": 74.629,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:33.795202Z"
+    },
+    {
+      "elapsed_s": 75.687,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:34.853657Z"
+    },
+    {
+      "elapsed_s": 76.754,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:35.920562Z"
+    },
+    {
+      "elapsed_s": 77.821,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:36.987354Z"
+    },
+    {
+      "elapsed_s": 78.882,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:38.048824Z"
+    },
+    {
+      "elapsed_s": 79.952,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:39.118458Z"
+    },
+    {
+      "elapsed_s": 81.017,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:40.183392Z"
+    },
+    {
+      "elapsed_s": 82.077,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:41.243878Z"
+    },
+    {
+      "elapsed_s": 83.145,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:42.311303Z"
+    },
+    {
+      "elapsed_s": 84.213,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:43.379910Z"
+    },
+    {
+      "elapsed_s": 85.276,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:44.442609Z"
+    },
+    {
+      "elapsed_s": 86.348,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:45.514911Z"
+    },
+    {
+      "elapsed_s": 87.423,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:46.589334Z"
+    },
+    {
+      "elapsed_s": 88.49,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:47.657068Z"
+    },
+    {
+      "elapsed_s": 89.561,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:48.727984Z"
+    },
+    {
+      "elapsed_s": 90.623,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:49.790182Z"
+    },
+    {
+      "elapsed_s": 91.694,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:50.860991Z"
+    },
+    {
+      "elapsed_s": 92.819,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:51.986296Z"
+    },
+    {
+      "elapsed_s": 93.883,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:53.049537Z"
+    },
+    {
+      "elapsed_s": 94.961,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:54.127845Z"
+    },
+    {
+      "elapsed_s": 96.028,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:55.194745Z"
+    },
+    {
+      "elapsed_s": 97.089,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:56.256146Z"
+    },
+    {
+      "elapsed_s": 98.167,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:57.333563Z"
+    },
+    {
+      "elapsed_s": 99.283,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:58.450431Z"
+    },
+    {
+      "elapsed_s": 100.349,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:20:59.515825Z"
+    },
+    {
+      "elapsed_s": 101.412,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:21:00.579380Z"
+    },
+    {
+      "elapsed_s": 102.469,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:21:01.636310Z"
+    },
+    {
+      "elapsed_s": 103.536,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:21:02.703034Z"
+    },
+    {
+      "elapsed_s": 104.596,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:21:03.763236Z"
+    },
+    {
+      "elapsed_s": 105.663,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:21:04.830174Z"
+    },
+    {
+      "elapsed_s": 106.73,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:21:05.897344Z"
+    },
+    {
+      "elapsed_s": 107.787,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:21:06.953892Z"
+    },
+    {
+      "elapsed_s": 108.861,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:21:08.027854Z"
+    },
+    {
+      "elapsed_s": 109.924,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:21:09.091477Z"
+    },
+    {
+      "elapsed_s": 110.988,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:21:10.154954Z"
+    },
+    {
+      "elapsed_s": 112.049,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:21:11.216734Z"
+    },
+    {
+      "elapsed_s": 113.108,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:21:12.275897Z"
+    },
+    {
+      "elapsed_s": 114.172,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:21:13.339287Z"
+    },
+    {
+      "elapsed_s": 115.237,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:21:14.404490Z"
+    },
+    {
+      "elapsed_s": 116.298,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:21:15.465641Z"
+    },
+    {
+      "elapsed_s": 117.357,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:21:16.524929Z"
+    },
+    {
+      "elapsed_s": 118.422,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:21:17.589855Z"
+    },
+    {
+      "elapsed_s": 119.482,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:21:18.649927Z"
+    },
+    {
+      "elapsed_s": 120.545,
+      "fastboot_exit_code": 0,
+      "fastboot_present": false,
+      "fastboot_serials": [],
+      "phase": "post_boot",
+      "usb": {
+        "available": false,
+        "devices": [],
+        "root": "/sys/bus/usb/devices"
+      },
+      "utc": "2026-12-24T03:21:19.712478Z"
+    }
+  ],
+  "timing": {
+    "android_s": null,
+    "away_s": null,
+    "left_fastboot_s": 0.539,
+    "phase": "post_boot",
+    "resolution_s": 1.071,
+    "samples": 113
+  },
+  "verdict": {
+    "acknowledged_booting_okay": false,
+    "anomalies": [
+      "fastboot reported a load failure yet the device also left USB for longer than the absence minimum; these two observations contradict each other and the run needs a cold restart before either is trusted"
+    ],
+    "code": "load_error",
+    "does_not_prove": [
+      "that the image is bad: the same file has reported both `Booting OKAY` and `Load Error` depending on the state left by the previous attempt, which is why a cold restart is recorded beside every result"
+    ],
+    "ended_in": "unknown",
+    "evidence": [],
+    "min_absence_seconds": 10.0,
+    "observation_window_s": 120.545,
+    "positive": false,
+    "proves": [
+      "the bootloader rejected this transfer in this bootloader state; the image was not executed"
+    ],
+    "summary": "fastboot reported a load/authentication failure, or exited non-zero, so the image was refused before any question of execution arises."
+  },
+  "warnings": []
+}

@@ -1,0 +1,67 @@
+diff --git a/osfmk/kern/zalloc.c b/osfmk/kern/zalloc.c
+index 0d3818e..1395ef9 100644
+--- a/osfmk/kern/zalloc.c
++++ b/osfmk/kern/zalloc.c
+@@ -1469,6 +1469,37 @@ zone_id_require(zone_id_t zid, vm_size_t esize, void *addr)
+ 	zone_id_require_panic(zid, addr);
+ }
+ 
++/*
++ * Like zone_id_require(), but also checks that the element is properly aligned
++ * inside its chunk.  The address is PGZ-decoded first so that a protected alias
++ * is validated against the backing element it stands for.
++ */
++void
++zone_id_require_aligned(zone_id_t zid, void *addr)
++{
++	zone_t zone = zone_by_id(zid);
++	vm_offset_t elem, offs;
++
++	elem = pgz_decode((vm_offset_t)addr, 1);
++	offs = (elem & PAGE_MASK) - zone_elem_inner_offs(zone);
++
++	if (from_zone_map(elem, 1)) {
++		struct zone_page_metadata *meta;
++
++		meta = zone_meta_from_addr(elem);
++		if (meta->zm_chunk_len == ZM_SECONDARY_PAGE) {
++			offs += ptoa(meta->zm_page_index);
++		}
++
++		if (zid == meta->zm_index &&
++		    Z_FAST_ALIGNED(offs, zone->z_align_magic)) {
++			return;
++		}
++	}
++
++	zone_id_require_panic(zid, addr);
++}
++
+ bool
+ zone_owns(zone_t zone, void *addr)
+ {
+diff --git a/osfmk/kern/zalloc.h b/osfmk/kern/zalloc.h
+index 839d1e3..194fb14 100644
+--- a/osfmk/kern/zalloc.h
++++ b/osfmk/kern/zalloc.h
+@@ -1645,6 +1645,20 @@ extern void     zone_id_require(
+ 	vm_size_t               elem_size,
+ 	void                   *addr __unsafe_indexable);
+ 
++/*!
++ * @function zone_id_require_aligned
++ *
++ * @abstract
++ * Requires a pointer to belong to the specified zone by ID, and to be aligned
++ * inside its chunk.
++ *
++ * @param zone_id       the zone ID the address needs to belong to.
++ * @param addr          the element address to check.
++ */
++extern void     zone_id_require_aligned(
++	zone_id_t               zone_id,
++	void                   *addr __unsafe_indexable);
++
+ /* Make zone exhaustible, to be called from the zone_create_ext() setup hook */
+ extern void     zone_set_exhaustible(
+ 	zone_t                  zone,

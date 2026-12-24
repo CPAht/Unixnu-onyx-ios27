@@ -1,0 +1,66 @@
+/dts-v1/;
+/include/ "sm8735.dtsi"
+
+/ {
+    model = "Redmi Turbo 4 Pro (onyx) — provisional UniXNU bring-up";
+    /* Board identity from stock overlay; qcom,sm8735 is not fabricated. */
+    compatible = "qcom,tuna-mtp", "qcom,tuna", "qcom,tunap-mtp", "qcom,tunap", "qcom,mtp";
+    qcom,msm-id = <681 0x10000>, <655 0x10000>;
+    qcom,board-id = <8 0>;
+    xiaomi,miboard-id = <7 0>;
+
+    /* DRAM, measured — not inferred. Source: /proc/device-tree/memory on the running
+     * device (Android 15, OS4.0.3.1.XOLCN, kernel 6.6.118), dumped read-only by
+     * scripts/collect-device-facts.sh and decoded by scripts/read-device-facts.py.
+     *
+     * The phone reports 15.235 GiB of a 16 GB part in 22 windows: one node, many disjoint
+     * ranges, because the bootloader already carved out its own reservations. That is not
+     * what this node may say.
+     *
+     * UniXNU's ADT generator (scripts/unixnu/devicetree.py, "ADT handoff requires one
+     * contiguous DRAM range") accepts exactly one /memory node with exactly one reg entry,
+     * and iOS 16's arm boot args carry a single dram-base/dram-size pair. Of the 22
+     * measured windows exactly one is large enough to host a kernel and is aligned the way
+     * the pmap wants:
+     *
+     *   0xA_00000000 + 0x2_00000000   8.000 GiB   the chosen window, 1 GiB aligned
+     *   0x8_C0000000 + 0x1_40000000   5.000 GiB   next largest, not used
+     *   0x8_80000000 + 0x2F6FD000     0.741 GiB   largest below 16 GiB in the low bank
+     *
+     * The choice is the largest contiguous measured window, and it is the same shape other
+     * high-bank ports use (docs/zh/devices/oneplus13t.md: RAM at 0x980000000, DarwinBoot
+     * rewrites chosen dram-base/size to its own allocation). Nothing here is invented: the
+     * base, the size and the alignment are the device's own numbers, and the other 21
+     * windows are recorded rather than described — docs/inputs/device-facts.json keeps all
+     * of them, so the phys-map work that eventually wants the carved-out holes still has
+     * them.
+     *
+     * Two things are deliberately not claimed here:
+     *
+     *  1. That iOS 16 boots on an 8 GiB window above 4 GiB. The payload's own memory
+     *     hand-off has never run on this phone, so this is the window we will try first,
+     *     not a proven one.
+     *  2. That the carved-out low ranges are unusable. They are simply not the boot window.
+     *
+     * The live node also carries one zero-sized entry (0xD8600000), dropped here because
+     * DT has no meaning for a zero-length range.
+     */
+    memory@a00000000 {
+        device_type = "memory";
+        reg = <0xA 0x0 0x2 0x0>;
+    };
+
+
+    /* Only a documented stock carveout, NOT a complete reservation inventory. */
+    reserved-memory {
+        #address-cells = <2>;
+        #size-cells = <2>;
+        ranges;
+        splash@fc800000 { reg = <0 0xfc800000 0 0x02b00000>; };
+    };
+};
+
+/* Policy, not a claim that CPU0 is the observed firmware boot MPIDR.
+ * Start with one candidate CPU; do not enable SMP before hardware validation.
+ */
+&cpu0 { status = "okay"; };

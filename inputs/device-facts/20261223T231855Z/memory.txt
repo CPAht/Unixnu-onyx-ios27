@@ -1,0 +1,76 @@
+== /proc/device-tree/memory
+reg:  00 00 00 00 81 30 00 00 00 00 00 00 00 10 00 00
+ 00 00 00 00 81 96 00 00 00 00 00 00 00 0a 00 00
+ 00 00 00 00 81 a4 00 00 00 00 00 00 00 1c 00 00
+ 00 00 00 00 81 cf 50 00 00 00 00 00 00 00 b0 00
+ 00 00 00 00 81 f0 00 00 00 00 00 00 00 30 00 00
+ 00 00 00 00 82 46 00 00 00 00 00 00 00 04 00 00
+ 00 00 00 00 d8 60 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 e3 72 00 00 00 00 00 00 17 ce 00 00
+ 00 00 00 00 fb 80 00 00 00 00 00 00 04 00 00 00
+ 00 00 00 00 ff e0 00 00 00 00 00 00 00 20 00 00
+ 00 00 00 08 80 00 00 00 00 00 00 00 2f 6f d0 00
+ 00 00 00 08 b0 00 00 00 00 00 00 00 05 f0 00 00
+ 00 00 00 0a 00 00 00 00 00 00 00 02 00 00 00 00
+ 00 00 00 08 c0 00 00 00 00 00 00 01 40 00 00 00
+ 00 00 00 08 b6 10 00 00 00 00 00 00 01 e0 00 00
+ 00 00 00 00 82 80 00 00 00 00 00 00 02 20 00 00
+ 00 00 00 00 94 e9 c0 00 00 00 00 00 00 06 40 00
+ 00 00 00 00 96 f8 00 00 00 00 00 00 00 08 00 00
+ 00 00 00 00 99 e0 00 00 00 00 00 00 00 50 00 00
+ 00 00 00 00 9e 38 00 00 00 00 00 00 08 08 00 00
+ 00 00 00 00 a7 00 00 00 00 00 00 00 11 00 00 00
+ 00 00 00 00 b8 1c 00 00 00 00 00 00 1f e4 00 00
+
+MemTotal:       15590792 kB
+MemFree:          558836 kB
+MemAvailable:    6163720 kB
+Buffers:           12148 kB
+Cached:          4861936 kB
+SwapCached:        16096 kB
+Active:          2945584 kB
+Inactive:        4888000 kB
+Active(anon):     898624 kB
+Inactive(anon):  2119656 kB
+Active(file):    2046960 kB
+Inactive(file):  2768344 kB
+00100000-002f41ff : 100000.clock-controller clock-controller@100000
+00406000-00406fff : 406000.qcom,ipcc qcom,ipcc@406000
+00443000-00443fff : 443000.qcom,ipcc_compute_l0 qcom,ipcc_compute_l0@443000
+00880000-00883fff : 880000.i2c i2c@880000
+0088c000-0088ffff : 88c000.i2c i2c@88c000
+0089c000-0089ffff : 89c000.i2c i2c@89c000
+008c0000-008c1fff : 8c0000.qcom,qupv3_2_geni_se qcom,qupv3_2_geni_se@8c0000
+00a80000-00a83fff : a80000.i2c i2c@a80000
+00a8c000-00a8ffff : a8c000.i2c i2c@a8c000
+00a94000-00a97fff : a94000.i2c i2c@a94000
+00a98000-00a9bfff : a98000.i2c i2c@a98000
+00a9c000-00a9ffff : a9c000.qcom,qup_uart se_phys
+00ac0000-00ac1fff : ac0000.qcom,qupv3_1_geni_se qcom,qupv3_1_geni_se@ac0000
+010c3000-010c3fff : 10c3000.rng rng@10c3000
+01760000-01765fff : 1760000.clock-controller clock-controller@1760000
+01d01000-01d02fff : 1d01000.crm base
+01d03000-01d033ff : 1d01000.crm crm_b
+01d03400-01d037ff : 1d01000.crm crm_b_pt
+01d03800-01d057ff : 1d01000.crm crm_c
+01d05800-01d05eff : 1d01000.crm crm_v
+01d05f00-01d05fff : 1d01000.crm common
+01d80000-01d81fff : 1d80000.ufsphy_mem phy_mem
+01d84000-01d86fff : 1d84000.ufshc ufs_mem
+01d88000-01d9ffff : 1d84000.ufshc ice
+01da0000-01da03ff : mcq
+  01da0000-01da03ff : 1d84000.ufshc mcq
+01da4000-01da400f : 1d84000.ufshc mcq_vs
+01da5000-01da6fff : 1d84000.ufshc mcq_sqd
+01fbf000-01fbf013 : 1fbf000.clock-controller clock-controller@1fbf000
+03d68024-03d6802b : 3d68024.clock-controller clock-controller@3d68024
+03d90000-03d997ff : 3d90000.clock-controller clock-controller@3d90000
+03da0000-03ddffff : 3da0000.kgsl-smmu kgsl-smmu@3da0000
+06c04000-06c23fff : 6c04000.bamdma bam
+088e0000-088e1fff : 88e0000.qcom,msm-eud eud_base
+088e2000-088e2003 : 88e3000.hsphy eud_enable_reg
+088e3000-088e3153 : 88e3000.hsphy eusb2_phy_base
+0a60c100-0a60d93b : a600000.dwc3 dwc3@a600000
+0aa00000-0aaeffff : aa00000.qcom,vidc qcom,vidc@aa00000
+0aaf0000-0aafffff : aaf0000.clock-controller clock-controller@aaf0000
+0abf0000-0abfffff : abf0000.clock-controller clock-controller@abf0000

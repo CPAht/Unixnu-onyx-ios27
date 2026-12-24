@@ -1,0 +1,10 @@
+privilege      root (su)
+identity              3 lines
+cmdline        console=ttynull stack_depot_disable=on cgroup_disable=pressure kasan.stacktrace=off kvm-arm.mode=protected bootconfig io
+devicetree     pulled /proc/device-tree (27696 nodes)
+mdss           16 nodes
+display              99 lines
+memory         1 nodes
+storage        0
+0 by-name lines
+i2c                 111 lines

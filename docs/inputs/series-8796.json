@@ -1,0 +1,419 @@
+{
+  "tree": "xnu-8796.121.2 (apple-oss-distributions, tag xnu-8796.121.2)",
+  "series": "UniXNU/profiles/arch/arm64/patches/xnu/series (56 entries)",
+  "method": "scripts/try-series.sh: strict git apply, sequential, each success committed; rejected patches then retried with GNU patch -F3 on that tree",
+  "summary": {
+    "total": 56,
+    "applied_strict": 44,
+    "rejected_strict": 12,
+    "applicable_with_gnu_patch": 45,
+    "hunk_conflicts": 10,
+    "path_generation_conflicts": 1
+  },
+  "patches": [
+    {
+      "n": 1,
+      "seq": "REJECTED",
+      "patch": "apple-only-cpu-tunables.patch",
+      "seq_detail": "error: osfmk/arm64/start.s: patch does not apply",
+      "retry_class": "gnu-patch-clean",
+      "retry_note": "git apply 拒绝，GNU patch 无需 fuzz/offset 即可应用；差异在空白/行尾，不在内容"
+    },
+    {
+      "n": 2,
+      "seq": "OK",
+      "patch": "architectural-timer-entry.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 3,
+      "seq": "OK",
+      "patch": "armvirt-platform-personality.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 4,
+      "seq": "OK",
+      "patch": "cxx-flag-dependencies.patch",
+      "seq_detail": "8 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 5,
+      "seq": "OK",
+      "patch": "disabled-deferred-reclaim.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 6,
+      "seq": "REJECTED",
+      "patch": "external-archive-dependencies.patch",
+      "seq_detail": "error: makedefs/MakeInc.kernel: patch does not apply",
+      "retry_class": "hunk-conflict",
+      "retry_note": "makedefs/MakeInc.kernel 首行上下文仍在（144 行），单一 hunk 被拒"
+    },
+    {
+      "n": 7,
+      "seq": "OK",
+      "patch": "kernel-sdk-root.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 8,
+      "seq": "OK",
+      "patch": "local-availability.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 9,
+      "seq": "OK",
+      "patch": "mockfs-intermediate-lookup.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 10,
+      "seq": "OK",
+      "patch": "mockfs-memory-device-width.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 11,
+      "seq": "OK",
+      "patch": "mockfs-statfs.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 12,
+      "seq": "OK",
+      "patch": "mockfs-test-file.patch",
+      "seq_detail": "4 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 13,
+      "seq": "OK",
+      "patch": "mockfs-typed-allocation.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 14,
+      "seq": "OK",
+      "patch": "native-4k-bootstrap-capacity.patch",
+      "seq_detail": "3 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 15,
+      "seq": "OK",
+      "patch": "native-4k-signature-hash-cache.patch",
+      "seq_detail": "2 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 16,
+      "seq": "OK",
+      "patch": "native-4k-user-abi.patch",
+      "seq_detail": "4 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 17,
+      "seq": "REJECTED",
+      "patch": "native-aes-personality.patch",
+      "seq_detail": "error: iokit/KernelConfigTables.cpp: patch does not apply",
+      "retry_class": "hunk-conflict",
+      "retry_note": "iokit/KernelConfigTables.cpp 期望上下文在 8796 中已不存在"
+    },
+    {
+      "n": 18,
+      "seq": "OK",
+      "patch": "native-arm-pan.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 19,
+      "seq": "OK",
+      "patch": "native-dt-panic-region.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 20,
+      "seq": "OK",
+      "patch": "native-lookup-trace.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 21,
+      "seq": "OK",
+      "patch": "native-priv-work-interval.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 22,
+      "seq": "OK",
+      "patch": "native-quiet-managed-page-report.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 23,
+      "seq": "OK",
+      "patch": "native-text-fixup.patch",
+      "seq_detail": "3 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 24,
+      "seq": "OK",
+      "patch": "native-trust-cache-runtime.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 25,
+      "seq": "OK",
+      "patch": "native-union-getattrlistbulk.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 26,
+      "seq": "OK",
+      "patch": "native-union-lower-directory.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 27,
+      "seq": "OK",
+      "patch": "native-work-interval-soft-fail.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 28,
+      "seq": "OK",
+      "patch": "native-work-interval-trace.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 29,
+      "seq": "OK",
+      "patch": "native-work-interval-instance.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 30,
+      "seq": "OK",
+      "patch": "non-apple-cache-monitor.patch",
+      "seq_detail": "2 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 31,
+      "seq": "OK",
+      "patch": "non-apple-iommu-bootstrap.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 32,
+      "seq": "OK",
+      "patch": "non-apple-pmap-field.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 33,
+      "seq": "OK",
+      "patch": "null-root-media.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 34,
+      "seq": "OK",
+      "patch": "offline-component-load-probes.patch",
+      "seq_detail": "2 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 35,
+      "seq": "OK",
+      "patch": "offline-legacy-start.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 36,
+      "seq": "OK",
+      "patch": "offline-native-gpu-broker.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 37,
+      "seq": "OK",
+      "patch": "offline-owner-boot-manifest.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 38,
+      "seq": "OK",
+      "patch": "offline-owner-cache-carrier.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 39,
+      "seq": "OK",
+      "patch": "offline-owner-root-binding-audit.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 40,
+      "seq": "OK",
+      "patch": "offline-owner-root-crypto-probe.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 41,
+      "seq": "REJECTED",
+      "patch": "offline-owner-systemos-mount.patch",
+      "seq_detail": "error: bsd/kern/kern_exec.c: patch does not apply",
+      "retry_class": "hunk-conflict",
+      "retry_note": "bsd/kern/kern_exec.c 7 个 hunk 中 1 个被拒，期望上下文已不存在"
+    },
+    {
+      "n": 42,
+      "seq": "OK",
+      "patch": "offline-owner-z-air-init.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 43,
+      "seq": "OK",
+      "patch": "offline-pgz-alignment-probe.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 44,
+      "seq": "REJECTED",
+      "patch": "pgz-aligned-validation.patch",
+      "seq_detail": "error: osfmk/kern/zalloc.c: patch does not apply",
+      "retry_class": "hunk-conflict",
+      "retry_note": "osfmk/kern/zalloc.c 上下文仍在（6039/6072 行），单一 hunk 被拒"
+    },
+    {
+      "n": 45,
+      "seq": "REJECTED",
+      "patch": "public-entitlements-header.patch",
+      "seq_detail": "error: bsd/net/necp_client.c: patch does not apply",
+      "retry_class": "hunk-conflict",
+      "retry_note": "EXTERNAL_HEADERS/CoreEntitlements/CoreEntitlements.h 上下文仍在（5 行）"
+    },
+    {
+      "n": 46,
+      "seq": "REJECTED",
+      "patch": "published-freezer-condition.patch",
+      "seq_detail": "error: bsd/kern/kern_memorystatus_freeze.c: patch does not apply",
+      "retry_class": "hunk-conflict",
+      "retry_note": "bsd/kern/kern_memorystatus_freeze.c 期望上下文已不存在"
+    },
+    {
+      "n": 47,
+      "seq": "OK",
+      "patch": "source-corecrypto14-bootstrap.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 48,
+      "seq": "REJECTED",
+      "patch": "source-machine-layer.patch",
+      "seq_detail": "error: config/MASTER.arm64.bcm2837: patch does not apply",
+      "retry_class": "hunk-conflict",
+      "retry_note": "config/MASTER 上下文仍在（321 行）"
+    },
+    {
+      "n": 49,
+      "seq": "OK",
+      "patch": "source-pthread-bootstrap.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 50,
+      "seq": "OK",
+      "patch": "zzw-native-adreno-sandbox-grant.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 51,
+      "seq": "OK",
+      "patch": "zzwb-native-sandbox-grant-set-properties.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    },
+    {
+      "n": 52,
+      "seq": "REJECTED",
+      "patch": "zzx-pmap-sync-64bit-pa.patch",
+      "seq_detail": "error: osfmk/arm64/sptm/pmap/pmap.c: No such file or directory",
+      "retry_class": "path-generation",
+      "retry_note": "补丁头写 osfmk/arm64/sptm/pmap/pmap.c，实际文件是 osfmk/arm/pmap/pmap.c；SPTM 版 pmap 是 10063 的分层，8796 还没有"
+    },
+    {
+      "n": 53,
+      "seq": "REJECTED",
+      "patch": "zzy-native-gpu-addon-mount.patch",
+      "seq_detail": "error: bsd/kern/kern_exec.c: patch does not apply",
+      "retry_class": "hunk-conflict",
+      "retry_note": "bsd/kern/kern_exec.c 上下文已不存在"
+    },
+    {
+      "n": 54,
+      "seq": "REJECTED",
+      "patch": "zzy-staged-system-apps.patch",
+      "seq_detail": "error: bsd/kern/kern_exec.c: patch does not apply",
+      "retry_class": "hunk-conflict",
+      "retry_note": "bsd/kern/kern_exec.c 上下文已不存在"
+    },
+    {
+      "n": 55,
+      "seq": "REJECTED",
+      "patch": "zzyb-native-cryptex-os-view.patch",
+      "seq_detail": "error: bsd/kern/kern_exec.c: patch does not apply",
+      "retry_class": "hunk-conflict",
+      "retry_note": "bsd/kern/kern_exec.c 上下文已不存在"
+    },
+    {
+      "n": 56,
+      "seq": "OK",
+      "patch": "zzyc-owner-skip-launch-constraints.patch",
+      "seq_detail": "1 files",
+      "retry_class": "clean"
+    }
+  ]
+}

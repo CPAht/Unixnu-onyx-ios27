@@ -1,0 +1,107 @@
+{
+  "ipsw": "/Users/ht/Downloads/iPhone10,3,iPhone10,6_16.5.1_20F75_Restore.ipsw",
+  "images": "/Users/ht/Downloads/onyx_global_images_OS4.0.2.0.XOLMIXM_17.0/images",
+  "summary": {
+    "PASS": 17,
+    "FAIL": 0,
+    "SKIP": 0,
+    "INFO": 2
+  },
+  "checks": [
+    {
+      "check": "toml",
+      "status": "PASS",
+      "detail": "board.toml, porting.toml, feeds.toml and the iOS 16 profile parse"
+    },
+    {
+      "check": "board",
+      "status": "PASS",
+      "detail": "board.toml is consistent with ios-16.5.1-20F75 and onyx_ios16_defconfig"
+    },
+    {
+      "check": "profile-installed",
+      "status": "PASS",
+      "detail": "identical"
+    },
+    {
+      "check": "ipsw-hashes",
+      "status": "PASS",
+      "detail": "2 disk image hash(es) recomputed from iPhone10,3,iPhone10,6_16.5.1_20F75_Restore.ipsw"
+    },
+    {
+      "check": "ipsw-identity",
+      "status": "PASS",
+      "detail": "iPhone10,6 20F75, board 0x6, chip 0x8015"
+    },
+    {
+      "check": "kernel-identity",
+      "status": "PASS",
+      "detail": "banner confirms darwin 22.5.0 / xnu-8796.122.5"
+    },
+    {
+      "check": "abi",
+      "status": "PASS",
+      "detail": "3 kext ABI revisions match the 753-kext cache"
+    },
+    {
+      "check": "stock-images",
+      "status": "PASS",
+      "detail": "onyx_global_images_OS4.0.2.0.XOLMIXM_17.0: header v4, PE kernel at +2512, dtbo 1 entry / 440332 bytes"
+    },
+    {
+      "check": "unixnu",
+      "status": "PASS",
+      "detail": "defconfig and status succeed: profile ios-16.5.1-20F75, 56 patches, xnu pin REQUIRED_XNU"
+    },
+    {
+      "check": "porting-record",
+      "status": "PASS",
+      "detail": "onyx: 18 structured areas checked"
+    },
+    {
+      "check": "device-facts",
+      "status": "PASS",
+      "detail": "20261223T231855Z: 21 measured windows, DTS carries 0xA00000000+0x200000000 (8.0 GiB), panel dsi_video_mode, darwin slot yes"
+    },
+    {
+      "check": "platform-identity",
+      "status": "PASS",
+      "detail": "chip 0x8015 written as hex, dram_size 0x200000000 = the DTS window, owned 0x100000000"
+    },
+    {
+      "check": "adt-handoff",
+      "status": "PASS",
+      "detail": "10,396 B, dram 0xA00000000+0x200000000, darwinboot 0x100000000, chip 0x8015, intc and cpu0 only (simulation seed, not a device artifact)"
+    },
+    {
+      "check": "kernel-artifact",
+      "status": "PASS",
+      "detail": "9,035,432 B, 18 segments, __TEXT 0xFFFFFFF007004000, prelink 0 B (empty: linkable, not bootable - no prelinked kexts)"
+    },
+    {
+      "check": "prelink-candidate",
+      "status": "INFO",
+      "detail": "47,149,056 B, 30 components, 1835 kernel symbols, 10 pass / 0 fail (symbol-level only: not layout-checked, never loaded)"
+    },
+    {
+      "check": "display-scout",
+      "status": "PASS",
+      "detail": "MDSS 0xae00000, 7 pipes from the device tree, GDSCs 0xAF09000/0xAF0B000, 8 named source registers"
+    },
+    {
+      "check": "boot-fdt",
+      "status": "PASS",
+      "detail": "/Users/ht/Doubao/chats/2026-12-24/new-chat-2/UniXNU-onyx-ios16/build/boot-fdt/onyx-boot-fdt.dtb (845023 bytes, sha256 c252f61a1c12949881398216d88c8df84c48271f2f16852ce1267f774471826a)"
+    },
+    {
+      "check": "boot-images",
+      "status": "PASS",
+      "detail": "3 image(s) read back offline: boot-onyx.img 11194368 B, boot-probe.img 4001792 B, boot.img 4001792 B"
+    },
+    {
+      "check": "required-inputs",
+      "status": "INFO",
+      "detail": "6 unfilled: profile.toml:39, profile.toml:45, profile.toml:46, profile.toml:59, profile.toml:79, profile.toml:180"
+    }
+  ]
+}

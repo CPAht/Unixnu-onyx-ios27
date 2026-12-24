@@ -1,0 +1,152 @@
+== /proc/device-tree/soc/dsi_panel_pwr_supply
+== /proc/device-tree/soc/dsi_panel_pwr_supply_O10U
+== /proc/device-tree/soc/dsi_panel_pwr_supply_lcd
+== /proc/device-tree/soc/dsi_panel_pwr_supply_sim
+== /proc/device-tree/soc/dsi_pll_codes
+reg:  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+*
+
+== /proc/device-tree/soc/qcom,dsi-display-primary
+compatible:  71 63 6f 6d 2c 64 73 69 2d 64 69 73 70 6c 61 79
+ 00
+
+clocks:  00 00 05 8d 00 00 00 00 00 00 05 8d 00 00 00 01
+ 00 00 05 8e 00 00 00 00 00 00 05 8e 00 00 00 01
+ 00 00 00 4f 00 00 00 4c
+
+clock-names:  70 6c 6c 5f 62 79 74 65 5f 63 6c 6b 30 00 70 6c
+ 6c 5f 64 73 69 5f 63 6c 6b 30 00 70 6c 6c 5f 62
+ 79 74 65 5f 63 6c 6b 31 00 70 6c 6c 5f 64 73 69
+ 5f 63 6c 6b 31 00 6d 64 70 5f 63 6f 72 65 5f 63
+ 6c 6b 00
+
+== /proc/device-tree/soc/qcom,dsi-display-secondary
+compatible:  71 63 6f 6d 2c 64 73 69 2d 64 69 73 70 6c 61 79
+ 00
+
+status:  64 69 73 61 62 6c 65 64 00
+
+clocks:  00 00 05 8d 00 00 00 00 00 00 05 8d 00 00 00 01
+ 00 00 05 8e 00 00 00 00 00 00 05 8e 00 00 00 01
+ 00 00 00 4f 00 00 00 4c
+
+clock-names:  70 6c 6c 5f 62 79 74 65 5f 63 6c 6b 30 00 70 6c
+ 6c 5f 64 73 69 5f 63 6c 6b 30 00 70 6c 6c 5f 62
+ 79 74 65 5f 63 6c 6b 31 00 70 6c 6c 5f 64 73 69
+ 5f 63 6c 6b 31 00 6d 64 70 5f 63 6f 72 65 5f 63
+ 6c 6b 00
+
+== /proc/device-tree/soc/qcom,mdss_dsi_ctrl0@ae94000
+reg:  0a e9 40 00 00 00 10 00 0a f0 f0 00 00 00 00 04
+ 0a e3 60 00 00 00 03 00
+
+compatible:  71 63 6f 6d 2c 64 73 69 2d 63 74 72 6c 2d 68 77
+ 2d 76 32 2e 39 00
+
+clocks:  00 00 00 4f 00 00 00 0b 00 00 00 4f 00 00 00 0c
+ 00 00 00 4f 00 00 00 0e 00 00 00 4f 00 00 00 51
+ 00 00 00 4f 00 00 00 52 00 00 00 4f 00 00 00 3f
+ 00 00 00 54 00 00 00 00
+
+clock-names:  62 79 74 65 5f 63 6c 6b 00 62 79 74 65 5f 63 6c
+ 6b 5f 72 63 67 00 62 79 74 65 5f 69 6e 74 66 5f
+ 63 6c 6b 00 70 69 78 65 6c 5f 63 6c 6b 00 70 69
+ 78 65 6c 5f 63 6c 6b 5f 72 63 67 00 65 73 63 5f
+ 63 6c 6b 00 78 6f 00
+
+== /proc/device-tree/soc/qcom,mdss_dsi_ctrl0@ae94000
+reg:  0a e9 40 00 00 00 10 00 0a f0 f0 00 00 00 00 04
+ 0a e3 60 00 00 00 03 00
+
+compatible:  71 63 6f 6d 2c 64 73 69 2d 63 74 72 6c 2d 68 77
+ 2d 76 32 2e 39 00
+
+clocks:  00 00 00 4f 00 00 00 0b 00 00 00 4f 00 00 00 0c
+ 00 00 00 4f 00 00 00 0e 00 00 00 4f 00 00 00 51
+ 00 00 00 4f 00 00 00 52 00 00 00 4f 00 00 00 3f
+ 00 00 00 54 00 00 00 00
+
+clock-names:  62 79 74 65 5f 63 6c 6b 00 62 79 74 65 5f 63 6c
+ 6b 5f 72 63 67 00 62 79 74 65 5f 69 6e 74 66 5f
+ 63 6c 6b 00 70 69 78 65 6c 5f 63 6c 6b 00 70 69
+ 78 65 6c 5f 63 6c 6b 5f 72 63 67 00 65 73 63 5f
+ 63 6c 6b 00 78 6f 00
+
+== /proc/device-tree/soc/qcom,mdss_dsi_ctrl1@ae96000
+reg:  0a e9 60 00 00 00 10 00 0a f0 f0 00 00 00 00 04
+ 0a e3 70 00 00 00 03 00
+
+compatible:  71 63 6f 6d 2c 64 73 69 2d 63 74 72 6c 2d 68 77
+ 2d 76 32 2e 39 00
+
+clocks:  00 00 00 4f 00 00 00 0f 00 00 00 4f 00 00 00 10
+ 00 00 00 4f 00 00 00 12 00 00 00 4f 00 00 00 53
+ 00 00 00 4f 00 00 00 54 00 00 00 4f 00 00 00 41
+ 00 00 00 54 00 00 00 00
+
+clock-names:  62 79 74 65 5f 63 6c 6b 00 62 79 74 65 5f 63 6c
+ 6b 5f 72 63 67 00 62 79 74 65 5f 69 6e 74 66 5f
+ 63 6c 6b 00 70 69 78 65 6c 5f 63 6c 6b 00 70 69
+ 78 65 6c 5f 63 6c 6b 5f 72 63 67 00 65 73 63 5f
+ 63 6c 6b 00 78 6f 00
+
+== /proc/device-tree/soc/qcom,mdss_dsi_ctrl1@ae96000
+reg:  0a e9 60 00 00 00 10 00 0a f0 f0 00 00 00 00 04
+ 0a e3 70 00 00 00 03 00
+
+compatible:  71 63 6f 6d 2c 64 73 69 2d 63 74 72 6c 2d 68 77
+ 2d 76 32 2e 39 00
+
+clocks:  00 00 00 4f 00 00 00 0f 00 00 00 4f 00 00 00 10
+ 00 00 00 4f 00 00 00 12 00 00 00 4f 00 00 00 53
+ 00 00 00 4f 00 00 00 54 00 00 00 4f 00 00 00 41
+ 00 00 00 54 00 00 00 00
+
+clock-names:  62 79 74 65 5f 63 6c 6b 00 62 79 74 65 5f 63 6c
+ 6b 5f 72 63 67 00 62 79 74 65 5f 69 6e 74 66 5f
+ 63 6c 6b 00 70 69 78 65 6c 5f 63 6c 6b 00 70 69
+ 78 65 6c 5f 63 6c 6b 5f 72 63 67 00 65 73 63 5f
+ 63 6c 6b 00 78 6f 00
+
+== /proc/device-tree/soc/qcom,mdss_dsi_phy0@ae95500
+reg:  0a e9 50 00 00 00 0a 00 0a e9 55 00 00 00 04 00
+ 0a e9 42 00 00 00 00 a0
+
+compatible:  71 63 6f 6d 2c 64 73 69 2d 70 68 79 2d 76 35 2e
+ 32 00
+
+== /proc/device-tree/soc/qcom,mdss_dsi_phy0@ae95500
+reg:  0a e9 50 00 00 00 0a 00 0a e9 55 00 00 00 04 00
+ 0a e9 42 00 00 00 00 a0
+
+compatible:  71 63 6f 6d 2c 64 73 69 2d 70 68 79 2d 76 35 2e
+ 32 00
+
+== /proc/device-tree/soc/qcom,mdss_dsi_phy1@ae97500
+reg:  0a e9 70 00 00 00 0a 00 0a e9 75 00 00 00 04 00
+ 0a e9 62 00 00 00 00 a0
+
+compatible:  71 63 6f 6d 2c 64 73 69 2d 70 68 79 2d 76 35 2e
+ 32 00
+
+== /proc/device-tree/soc/qcom,mdss_dsi_phy1@ae97500
+reg:  0a e9 70 00 00 00 0a 00 0a e9 75 00 00 00 04 00
+ 0a e9 62 00 00 00 00 a0
+
+compatible:  71 63 6f 6d 2c 64 73 69 2d 70 68 79 2d 76 35 2e
+ 32 00
+
+== /proc/device-tree/soc/qcom,mdss_mdp@ae00000
+reg:  0a e0 00 00 00 09 38 00 0a eb 00 00 00 00 20 08
+ 0a f8 00 00 00 00 70 00 00 40 00 00 00 00 20 00
+ 0a f5 00 00 00 00 01 40
+
+compatible:  71 63 6f 6d 2c 73 64 65 2d 6b 6d 73 00
+
+clocks:  00 00 00 3d 00 00 00 15 00 00 00 4f 00 00 00 09
+ 00 00 00 4f 00 00 00 5a 00 00 00 4f 00 00 00 4f
+
+clock-names:  67 63 63 5f 62 75 73 00 69 66 61 63 65 5f 63 6c
+ 6b 00 76 73 79 6e 63 5f 63 6c 6b 00 6c 75 74 5f
+ 63 6c 6b 00
+

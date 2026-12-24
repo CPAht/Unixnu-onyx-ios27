@@ -1,0 +1,66 @@
+XNU 8796.121.2 RELEASE arm64 内核产物清单（v3，2026-12-24 修订）
+===============================================================
+构建主机：macOS（本机，env client:582478:14706428101148）
+源码树：/tmp/rebase/xnu-xnu-8796.121.2（pristine 783846b04cbe53d539c289d9645aef3ec59a54e3
+        + 56 条 arch 补丁各一笔提交 + 本机适配提交 c9d2448 / 4184bdf / 2366c7a
+        + e4f7a3c 稀疏索引补丁 + e3c6706 导出标记
+        + 3230ba4 AppleMobileFileIntegrity early security initializer hook）
+构建命令：scripts/build-xnu-8796-macos.sh（make all 返回 0，末轮 2026-12-24 09:07 CST）
+失败轮次：27 轮，每轮对应一个真实报错，见 docs/BUILD-8796.md
+
+v3 与 v2 的差别（唯一差别）
+--------------------------
+v3 在 v2 之上打进了 kits/XnuPrelink/patches/xnu-10063.141.1-security-init.patch：
+libkern/c++/OSKext.cpp 的 OSKext::start() 在 startfunc() 之后多一段 —— 若该组件的
+prelink 元数据带 `_NativePrelinkEarlySecurityInit`，且 `AppleSecurityExtension` 为真、
+`mac_late` 尚未置位、目标地址落在某个 r-x 且不可写的段内，就调用那个原始地址。
+同时导出 ABI 标记 `_native_prelink_security_init_version = 1`
+（config/Private.arm64.exports，和稀疏索引标记同样的理由：kit 只认导出的 N_EXT|N_SECT）。
+
+v2 为什么被替换
+---------------
+v2 缺 `_kalloc_sparse_prelink_index_version` 的导出（v1 的那次快照没跟上 make）。
+kits/XnuPrelink 正是靠这个导出判定目标内核支持稀疏 prelink 索引，
+所以 v2 上跑 prelink 会直接报 `Native kernel lacks sparse-prelink index ABI`。
+现在这里放的是 09:07 那次链接的产物，与 prelink 实际消费的内核是同一个文件。
+scripts/selfcheck.py 的 kernel-artifact 项据此断言：产物必须导出稀疏索引标记，
+并（第 13 项之后新增）导出 early security initializer 标记且值为 1。
+
+文件
+----
+mach.release.bcm2837            9,035,432 B  sha256 fa5be247ab542493c1e01f25059d160b8ba476644cef1b1bd29cfb5d7da502bd
+mach.release.bcm2837.unstripped 14,407,088 B sha256 32904d336405694dd18e7170845084964b1e56d5bb3a57a82c0a84b01fc9ab85
+
+二进制事实（otool / nm / 自解析 Mach-O 实测，不是推测）
+---------------------------------------------------
+file            Mach-O 64-bit executable arm64（cpusubtype ALL，非 arm64e）
+Mach 头         25 个 load command，flags = NOUNDEFS | PIE（NOUNDEFS：链接期无未定义符号）
+段数            18
+__TEXT          vmaddr 0xfffffff007004000  vmsize 0x000bc000   ← 与 ARM64_LINK_ADDR 一致
+__DATA_CONST    vmaddr 0xfffffff0070c0000  vmsize 0x000ac000
+__TEXT_EXEC     vmaddr 0xfffffff00716c000  vmsize 0x005f0000
+__KLD           vmaddr 0xfffffff00775c000  vmsize 0x00004000
+__LASTDATA_CONST vmaddr 0xfffffff007760000 vmsize 0x00004000
+__KLDDATA       vmaddr 0xfffffff007764000  vmsize 0x00004000
+__DATA          vmaddr 0xfffffff007768000  vmsize 0x000b0000  filesize 0x00020000
+__BOOTDATA      vmaddr 0xfffffff007818000  vmsize 0x00040000
+__PRELINK_TEXT  vmaddr 0xfffffff004004000  vmsize 0          ← 与 ARM64_PLKSEG_ADDR 一致，为空壳，
+                                                                  prelink 时由 kit 重写成 shipped+slide
+__PRELINK_INFO  vmaddr 0xfffffff007858000  vmsize 0          ← 空壳，kit 追加在最高段之后
+__LINKINFO      vmaddr 0xfffffff007858000  vmsize 0x00044000
+__LINKEDIT      vmaddr 0xfffffff00789c000  vmsize 0x00098000  filesize 0x00095e70
+符号（unstripped）45,143 条定义符号，其中两个 prelink ABI 标记都是 S（global，已导出）：
+                `_kalloc_sparse_prelink_index_version` @ 0xfffffff007007c30 = 1
+                `_native_prelink_security_init_version` @ 0xfffffff007021570 = 1
+版本串          Darwin Kernel Version 22.5.0: Thu Dec 24 09:07:25 CST 2026;
+                ht:xnu-xnu-8796.121.2/BUILD/obj/RELEASE_ARM64_BCM2837
+
+这份产物能做什么、不能做什么
+--------------------------
+能：作为 prelink 的 native 侧输入（kits/XnuPrelink 接受它，产出 builds/xnu-prelink/
+    onyx-candidate-03.macho），并能接受 `--early-security-init`；通过
+    scripts/audit-prelink-onyx.py 的九项结构审计。
+不能：它没有在 onyx 上启动过。没有设备树绑定、没有平台驱动初始化、没有任何 runtime
+    证据。early security initializer 这条路径同样只有字节层证据：调用目标是从
+    20F75 的 AMFI 代码结构里推出来的（scripts/find-early-security-init.py），
+    没有在真机上跑过一次 mac_policy_register。任何"能开机"的说法都不属于这份文件。

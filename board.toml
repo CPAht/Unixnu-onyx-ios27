@@ -1,0 +1,126 @@
+schema_version = 2
+
+[board]
+# false: this is the real onyx device repository, not the template. The upstream
+# guard refuses every build path while it is true, and scripts/check-inputs.py
+# reports board.example as an error, so true is only correct for a copy of the
+# template that has not been filled in yet.
+example = false
+name = "onyx"
+soc = "SM8735"
+soc_source = "sm8735"
+# iOS 16.5.1 (Darwin 22 / XNU 8796). This profile is not in the UniXNU checkout by
+# default: run scripts/install-os-profile.py once to copy profiles/os/ios-16.5.1-20F75
+# into ../UniXNU/profiles/os/ before `unixnu defconfig`. The previous target,
+# ipados-17.7.11-21H461, stays buildable from configs/onyx_defconfig if this switch is
+# reverted - the two profiles differ in kernel generation, not in board wiring.
+os_profile = "ios-16.5.1-20F75"
+description = "Redmi Turbo 4 Pro"
+kit = "onyx"
+
+[components]
+include = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "XnuPrelink", "DarwinBoot"]
+
+[kernel]
+defconfig = "onyx_ios16_defconfig"
+config_fragments = ["arch:configs/common.config", "soc:configs/sm8735.config", "os:configs/ios16.config"]
+patch_series = ["arch:patches/xnu/series", "soc:patches/xnu/series", "os:patches/xnu/series", "device:patches/xnu/series"]
+
+[device_tree]
+source = "device:dts/onyx-bringup.dts"
+include_dirs = ["soc:dts"]
+
+[firmware]
+config = "onyx"
+dsc = "Platforms/Xiaomi/onyxPkg/onyx.dsc"
+fd = "Build/onyxPkg/{target}_CLANGPDB/FV/SILICIUM_UEFI.fd"
+packages = [
+  "{uefi}",
+  "{uefi}/Platforms/Xiaomi",
+  "{uefi}/Common/Mu",
+  "{uefi}/Common/Mu_OEM_Sample",
+  "{uefi}/Mu_Basecore",
+  "{uefi}/Silicon/Qualcomm",
+  "{uefi}/Silicon/Silicium",
+  "{uefi}/Silicium-ACPI",
+  "{uefi}/Silicium-ACPI/Platforms/Xiaomi",
+  "{uefi}/Silicium-ACPI/Silicon/Qualcomm",
+  "{tree}/package",
+  "{tree}/drivers/DarwinBoot",
+  "{edk2}",
+]
+
+# Runs before the EDK II build. Refuses a firmware checkout that is not at the
+# endpoint of patches/uefi/ (every file's blob is recorded by the series), a
+# board configuration whose size/base/compression disagree with board.toml, or an
+# FDF/DSC that lost a module this port already paid for. Skipped, with a message,
+# when no firmware checkout is named: `unixnu package --dry-run` runs it without one.
+preflight = [
+  "scripts/check-firmware-inputs.py",
+  "device:scripts/build-boot-fdt.py",
+]
+
+[bootimg]
+# The firmware's own tree, not the ADT tree: scripts/build-boot-fdt.py compiles the live
+# /proc/device-tree dump (22 DRAM ranges, 8 CPUs, /soc) into this file during [firmware]
+# preflight, and `unixnu bootimg` resolves the name against the tree. The kebab record is
+# the reason: its handset live tree (787,882 B) reaches the firmware menu, while the
+# 1.8 KiB payload tree and the vendor tree both return the unit to fastboot. dts/onyx.dtb
+# is neither - it is the Xiaomi overlay with fragments and no memory node.
+# Explicit --dtb still wins when a run wants to test another tree.
+dtb = "build/boot-fdt/onyx-boot-fdt.dtb"
+
+[bootimg.image]
+# Current UniXNU reads this table, not Mu's [boot_image_kernel].
+# Match the onyx firmware source's uncompressed BootShim requirement explicitly.
+# Measured on the stock factory boot.img (OS4.0.4.0.XOLCNXM): header v4, kernel_size
+# 36,801,024, ramdisk_size 0 and the kernel section itself is a PE32+ AA64 image at
+# +2512 (0x9D0) - see docs/STOCK-IMAGE-FACTS.md.
+kernel_compression = "none"
+# The payload travels inside the boot image as UniXNURamDiskDxe's UNXNFAT1 container, so
+# `fastboot boot` gets the menu entries without a 192 MiB raw append: UniXNU
+# bootimg.py packs it with ramdisk.py + TianoCompress and UniXNURamDiskDxe decodes it.
+ramdisk_compression = "uefi-chunks"
+
+[firmware.defines]
+DEVICE_MODEL = "onyx"
+ENABLE_SECUREBOOT = "0"
+
+[payload]
+volume = "ONYX"
+size_mib = 192
+loader = "firmware"
+title = "UniXNU"
+tools = true
+# serial=3 and -v are the only arguments the baseline ever measured with. iOS 16 does not
+# inherit the 17.x gpu-metal / dpu-scanout / fb-* switches: this board has no qualified
+# GPU or display driver yet, so those arguments would describe a stack that is not built.
+kernel_args = ["-v", "serial=3"]
+# The boot window, and only it: the ADT generator accepts one contiguous DRAM range and the
+# arm boot args carry one dram-base/dram-size pair, so dts/onyx-bringup.dts declares the 8 GiB
+# window at 0xA00000000 and this pins the same number here. The board measures 15.235 GiB in
+# 22 windows; the other 21 stay in docs/inputs/device-facts.json rather than in the DTS.
+dram_size = "0x200000000"
+
+[package]
+unixnu = "../UniXNU"
+
+[package.defconfig]
+"ios-16.5.1-20F75" = "onyx_ios16_defconfig"
+"ipados-17.7.11-21H461" = "onyx_defconfig"
+
+[payload.adt]
+# The profile's Apple chip id, from inputs/ios16-ipsw.json (chip_id_hex "0x8015", decimal
+# 32789). It is written in HEX DIGITS because the generator reads it with base 16
+# (unixnu/devicetree.py: chip = int(str(options['chip_id']), 16)); the decimal spelling
+# "32789" that used to sit here became 0x32789 = 206729, a different AKS identity, and
+# nothing failed loudly. scripts/selfcheck.py check_platform_identity() now pins this.
+# Verify on hardware before treating any AKS result as evidence.
+chip_id = "8015"
+# Identity seed must be supplied locally; never commit a value.
+unique_chip_id = "required"
+# The window DarwinBoot hands to the kernel: half the 8 GiB boot window, which is the RAM
+# size of real 4 GB iPhones, so the kernel meets a shape its pmap and zone setup have seen.
+# 256 MiB to 16 GiB in 2 MiB steps (unixnu/devicetree.py memory_size). Nothing has booted
+# with it yet; it is a first-attempt number, not a measurement.
+owned_memory_size = "0x100000000"
