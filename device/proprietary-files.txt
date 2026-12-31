@@ -1,2 +1,38 @@
-# Required firmware inputs: relative path | source | SHA-256 | consumer
-# Fill each entry from this board's firmware package.
+# onyx (Redmi Turbo 4 Pro / SM8735) proprietary inputs manifest — iPadOS 17.7.11 (21H461, arm64)
+# Format: relative path | source | SHA-256 / verification | consumer
+#
+# Per UniXNU policy, NO Apple IPSW files, kernelcaches, disk images, TrustCaches,
+# APFS Data seeds, boot images, compiled binaries, personal credentials, or
+# Qualcomm/OEM vendor firmware blobs are committed to this repository.
+# Place locally extracted inputs under `.cache/firmware/` (git-ignored) before
+# running local builds or packaging.
+#
+# === 1. Apple iPadOS 17.7.11 (21H461) Restore IPSW (iPad Pro 12.9" 2nd gen / J120, arm64) ===
+# Official URL:
+#   https://updates.cdn-apple.com/2025SpringFCS/fullrestores/122-77166/DCA6CFE8-90E9-4B92-880D-3DE171798E40/iPad_Pro_HFR_17.7.11_21H461_Restore.ipsw
+# Consumed by: profiles/os/ipados-17.7.11-21H461/profile.toml [ipsw] (fetch: KernelCache,
+# DeviceTree, StaticTrustCache, Cryptex1,SystemTrustCache) via `unixnu ipsw`.
+# Payload digests pinned in the same profile.toml [ipsw."sha256"] table:
+#   044-76040-038.dmg = 3f99b859c9728379110b66657c7b15285bcb1925ad8b5726542e2cdcf8b1028d
+#   044-76034-038.dmg = b4908cde41d23e6bc05e6af51a2c9eeb00cf0f863a6a18b1600c96a3fd70414f
+#
+# === 2. SM8735 (onyx) vendor firmware / panel / GPU microcode ===
+# Source: the device's own HyperOS 17 OS4.0.4.0.XOLCNXM vendor/odm partitions,
+# read-only extracted with KernelSU (never redistributed).
+# Status: NOT REQUIRED for stage 3 (console-only kernel). Reserved for later stages:
+#   .cache/firmware/gpu/          a6xx SQE / ZAP / GMU microcode  -> Adreno 825 stage 4
+#                   (linux-firmware SQE pinned by sha256 like houji's gen70900_sqe.fw when added)
+#   .cache/firmware/display/      panel identifier / Demura parameters -> display stage 4
+#                   (Display_Demura 0xB81C0000 region; panel truth already captured:
+#                    1280x2772@32bpp stride 5120, SRC_FORMAT 0x000237FF)
+#   .cache/firmware/video/        VPU microcode -> Iris-class hardware decode stage
+#   .cache/firmware/modem/        MPSS mcfg/mbn inputs -> baseband stage (far term)
+#
+# === 3. Device identity (never committed anywhere, including this manifest) ===
+#   unique-chip-id seed          -> ADT /chosen/unique-chip-id (build-time input,
+#                                   passed via UNIXNU_UNIQUE_CHIP_ID or --unique-chip-id)
+#
+# === 4. Reference transport (working bytes, for comparison only) ===
+#   evidence/fdt.dtb  (sha256 ad98c85c968d5c00663778168bc3b672681f0b9977a3ade20deb46520d639146)
+#   The generic Tuna/zero-memory appended DTB proven to reach UEFI on onyx; committed
+#   under evidence/ because it is our own captured artifact, not vendor IP.

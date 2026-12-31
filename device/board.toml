@@ -57,19 +57,49 @@ preflight = ["scripts/check-firmware-inputs.py"]
 
 [bootimg]
 # Firmware boot DTB selection is unresolved; never use the minimal ADT hardware DTS here.
+# Qualified transport template (XZ-compressed onyx-0046-memmap2.img): carries the
+# byte-proven shim + DTB-in-kernel-section layout XBL accepts on this device.
+# unixnu bootimg swaps only the DarwinBoot loader module (loader_guid below) inside
+# the template's firmware volume; the Scout and the DTB stay the proven bytes.
+# The .xz lives machine-locally in out/downloads/ (sha256-pinned here, never committed).
+[bootimg.template]
+sha256 = "13203c5ca132a431a0c5db583dac67fb0b1d67d54a1826d85ce756d5236d0823"
+loader_guid = "1B64AF87-8415-4B57-9B16-680D70913B9F"
 
 [bootimg.image]
 # Current UniXNU reads this table, not Mu's [boot_image_kernel].
 # Match the onyx firmware source's uncompressed BootShim requirement explicitly.
 kernel_compression = "none"
+# Hardware-verified onyx (Redmi Turbo 4 Pro, SM8735) Android boot image v0 load
+# addresses, locked like the houji port does. DO NOT EDIT without re-verifying:
+# - kernel (BootShim + UEFI FD) @ 0x02000000: the byte-for-byte proven transport of
+#   the stage 1 scout images (onyx-0046-memmap2.img header, kernel_addr=0x2000000).
+#   0x00008000 (the unixnu default with base=0) is BELOW the SM8735 System RAM floor
+#   (0x81300000): XBL loads into unmapped memory and the whole image dies silently
+#   with a black screen (0047/0048/0049 regression).
+# - ramdisk (payload.img FAT) @ 0xC0000000: inside the DXE-owned span
+#   0xB8000000-0xD7FFFFFF AND the Android System RAM band 0xb81c0000-0xd7ffffff,
+#   clear of the UEFI FD (0xa7100000-0xa7400000) and ramoops (~0x83500000-0x83f00000).
+#   DarwinBoot reads /chosen linux,initrd-start/end from the DTB XBL patches, then
+#   validates the range as readable RAM in the UEFI memory map.
+# - tags (DTB) @ 0xB8200000: inside the same DXE span and System RAM band.
+header_version = 0
+base = 0
+kernel_offset = 0x2000000
+ramdisk_offset = 0xc0000000
+tags_offset = 0xb8200000
+pagesize = 2048
 
 [firmware.defines]
 DEVICE_MODEL = "onyx"
 ENABLE_SECUREBOOT = "0"
 
 [payload]
+# Stage 3 debugging: draw the panic screen on kernel crash (docs/guide/debugging.md).
+# Remove once the console checkpoint is reached and kernel args move to real boot flow.
+panic_screen = true
 volume = "ONYX"
-size_mib = 192
+size_mib = 64
 loader = "firmware"
 title = "UniXNU"
 tools = true
