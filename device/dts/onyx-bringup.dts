@@ -9,13 +9,23 @@
     qcom,board-id = <8 0>;
     xiaomi,miboard-id = <7 0>;
 
-    /* Deliberate invalid placeholder: static stock DTBs have the same zeros.
-     * Replace only from runtime onyx/UEFI memory evidence, never marketing RAM.
-     * Board stays example=true and ADT generation must reject this range.
+    /* Device-evidence fill 2026-12-31 (docs/stage1-memmap-correlation.json):
+     * XBL UEFI GetMemoryMap is byte-identical across the 0045 (16 copies) and
+     * 0046 (32 copies) boots and describes only ~1183 MiB of low DRAM (72
+     * descriptors, 8 emitted spans + 4 small, no MMIO, no high band), so the
+     * firmware cannot own or describe the 13.86 GiB high region. The window
+     * below is the dominant Android System RAM band 0x8c0000000-0xbffffefff
+     * (docs/dram-windows-android-20261231.txt) minus its reserved top chunk
+     * 0xbea6e7000-0xbffffefff: a single contiguous range with no reserved
+     * subrange in either capture, 2 MiB aligned base. Upstream generate()
+     * requires exactly one memory node with one contiguous window, so the
+     * low-band System RAM windows stay unpromoted. Residual risk: XBL
+     * reservations inside the window that both captures hide; stage-3 boots
+     * must read faults inside it as carveout collisions first.
      */
-    memory@0 {
+    memory@8c0000000 {
         device_type = "memory";
-        reg = <0 0 0 0>;
+        reg = <0x8 0xc0000000 0x3 0x2a6e7000>;
     };
 
     /* Only a documented stock carveout, NOT a complete reservation inventory. */

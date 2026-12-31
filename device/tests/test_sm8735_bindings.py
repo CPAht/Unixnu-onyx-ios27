@@ -78,20 +78,24 @@ class Sm8735BindingsTests(unittest.TestCase):
         self.assertEqual(self.root.cells('qcom,msm-id'), [681, 0x10000, 655, 0x10000])
         self.assertEqual(self.root.cells('xiaomi,miboard-id'), [7, 0])
 
-    @unittest.skipIf(not UPSTREAM_HAS_DRAM_GUARD,
-                     "pinned UniXNU dropped the 'nonempty DRAM' guard: fdf81ea devicetree.generate() only "
-                     "requires one contiguous DRAM range, so a zero-size bank is accepted; upstream drift, "
-                     "not a port defect")
-    def test_unresolved_dram_is_rejected_by_real_generator(self):
-        self.assertEqual(registers(self.child('memory@0')), [(0, 0)])
-        with self.assertRaisesRegex(Error, 'nonempty DRAM'):
-            generate(self.dtb, {})
+    def test_dram_window_is_the_device_verified_fill(self):
+        # docs/stage1-memmap-correlation.json: the UEFI GetMemoryMap probe
+        # (0045/0046 byte-identical boots) proved DXE owns only ~1183 MiB of
+        # low DRAM, so the window comes from the Android 20-band capture minus
+        # its reserved top chunk - one contiguous range, no reserved subrange
+        # in either view, exactly what generate() accepts.
+        self.assertEqual(registers(self.child('memory@8c0000000')),
+                         [(0x8c0000000, 0x32a6e7000)])
+        adt = generate(self.dtb, {})
+        self.assertIn(struct.pack('<Q', 0x8c0000000), adt)
+        self.assertIn(struct.pack('<Q', 0x32a6e7000), adt)
 
     def test_synthetic_memory_allows_binding_encoding_only(self):
         # THIS RANGE IS NOT AN ONYX MEASUREMENT. Never write it to board DTS.
         source = (DEVICE / 'dts/onyx-bringup.dts').read_text()
         fixture = Path(self.temp.name) / 'synthetic.dts'
-        fixture.write_text(source.replace('memory@0 {', 'memory@80000000 {').replace('reg = <0 0 0 0>;', 'reg = <0 0x80000000 0 0x40000000>;'))
+        fixture.write_text(source.replace('memory@8c0000000 {', 'memory@80000000 {')
+                           .replace('reg = <0x8 0xc0000000 0x3 0x2a6e7000>;', 'reg = <0 0x80000000 0 0x40000000>;'))
         self.compile(fixture)
         adt = generate(self.dtb, {})
         self.assertIn(b'intc\0', adt)

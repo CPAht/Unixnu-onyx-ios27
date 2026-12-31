@@ -20,8 +20,9 @@ class DevicePortPolicyTests(unittest.TestCase):
         official pipeline unable to run on a repository that is a real port.
         """
         self.assertIs(self.board["board"]["example"], False)
-        self.assertIn("reg = <0 0 0 0>;", self.dts,
-                      "the memory placeholder stays until the compiled DTB carries it")
+        self.assertIn("reg = <0x8 0xc0000000 0x3 0x2a6e7000>;", self.dts,
+                      "the DTS carries the device-verified DRAM window from docs/stage1-memmap-correlation.json; "
+                      "revert to a placeholder only if that correlation is withdrawn")
 
     def test_menu_payload_enables_tools_without_guessing_private_inputs(self):
         self.assertIs(self.board["payload"].get("tools"), True)
