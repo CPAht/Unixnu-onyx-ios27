@@ -1,5 +1,10 @@
 name: Device documentation
 
+# Same validation as UniXNU/UniXNU's reusable porting-record workflow, but
+# pointed at device/ : this repository is the project log, and the Format-2
+# device tree (board.toml / porting.toml / configs / dts / patches) lives in
+# the device/ subdirectory. The reusable workflow has no path input and would
+# otherwise check the repository root, which is not a device repo.
 on: [push, pull_request]
 
 permissions:
@@ -7,4 +12,26 @@ permissions:
 
 jobs:
   porting-record:
-    uses: UniXNU/UniXNU/.github/workflows/porting-record.yml@main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: device
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: UniXNU/UniXNU
+          ref: main
+          path: tools
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate structure and changed areas
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]] || ! git -C device cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+            BASE="refs/remotes/origin/$DEFAULT_BRANCH"
+          fi
+          python3 tools/scripts/porting-record.py check --device device --base "$BASE"
