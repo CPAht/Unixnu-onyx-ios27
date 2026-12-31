@@ -1,0 +1,117 @@
+# onyx port 0009: onyx DSC/FDF wiring for UniXNU, diagnostics and the guard
+#
+# Scope: debug level kept at the default (ConOut draws nothing on this board),
+#   UniXNU PCDs, the empirically working framebuffer geometry, the UniXNU
+#   library wiring, the bring-up/diagnostic drivers in DSC and FDF, /Brepro
+#   reproducible linking, and the SEC compile switch ONYX_FDT_HANDOFF=1 that
+#   patch 0008 depends on.
+# Limits: the DSC is the canonical one; a guard-disabled experiment must be a
+#   separate, explicitly labelled artefact, never an edit of this file. Dropping
+#   the SEC CC_FLAGS line silently removes the FDT guard from the firmware.
+# Fold: absorbs the onyx DSC/FDF wiring of removed
+#   0002-onyx-qr-advanced-logger-diagnostic.patch (Advanced Logger libraries,
+#   PcdAdvancedLoggerPages, AdvancedLogDxe, PcdUniXNUDeviceModel). That patch's
+#   DebugLib rebinding, OnyxMapDxe placement and SiliciumPkg.dsc.inc edits were
+#   abandoned experiments and are deliberately not in the tree.
+diff --git a/Platforms/Xiaomi/onyxPkg/onyx.dsc b/Platforms/Xiaomi/onyxPkg/onyx.dsc
+index 84c2790..8c2897d 100644
+--- a/Platforms/Xiaomi/onyxPkg/onyx.dsc
++++ b/Platforms/Xiaomi/onyxPkg/onyx.dsc
+@@ -28,6 +28,12 @@
+ !include BonitoPkg/BonitoPkg.dsc.inc
+ 
+ [PcdsFixedAtBuild]
++  #
++  # Bring-up: keep the default level. Restricting it to errors made the
++  # framebuffer draw nothing at all, so the bring-up report is delivered as the
++  # tail of the log instead: its driver halts, which freezes the last lines.
++  #
++  gEfiMdePkgTokenSpaceGuid.PcdDebugPrintErrorLevel|0x8007EE0F
+   #
+   # DDR Memory
+   #
+@@ -44,6 +50,8 @@
+   #
+   gUniXNUPkgTokenSpaceGuid.PcdUniXNUDebugLevel|0x00000040
+   gUniXNUPkgTokenSpaceGuid.PcdUniXNUConfigPath|L"\\EFI\\UniXNU\\unixnu.toml"
++  gUniXNUPkgTokenSpaceGuid.PcdUniXNUDeviceModel|L"onyx"
++  gAdvLoggerPkgTokenSpaceGuid.PcdAdvancedLoggerPages|1024
+ 
+   #
+   # SMBIOS
+@@ -57,6 +65,11 @@
+   #
+   # Simple Frame Buffer
+   #
++  # Empirically this is the geometry the framebuffer is actually driven at:
++  # with 1440x3200 (the panel's own qcom,mdss-dsi-panel-* values) DXE text came
++  # out as scrambled glyphs, while 1280x2772 renders readable text. The panel and
++  # the framebuffer the loader hands over are not the same size, so keep the
++  # working pair until the real framebuffer mode is measured.
+   gSiliciumPkgTokenSpaceGuid.PcdFrameBufferWidth|1280
+   gSiliciumPkgTokenSpaceGuid.PcdFrameBufferHeight|2772
+   gSiliciumPkgTokenSpaceGuid.PcdFrameBufferColorDepth|32
+@@ -81,6 +94,17 @@
+   # UniXNU boot manager
+   #
+   UniXNULib|UniXNUPkg/Library/UniXNULib/UniXNULib.inf
++  FdtLib|MdePkg/Library/BaseFdtLib/BaseFdtLib.inf
++  AdvancedLoggerAccessLib|AdvLoggerPkg/Library/AdvancedLoggerAccessLib/AdvancedLoggerAccessLib.inf
++  AdvancedLoggerHdwPortLib|AdvLoggerPkg/Library/AdvancedLoggerHdwPortLibNull/AdvancedLoggerHdwPortLibNull.inf
++  AssertLib|AdvLoggerPkg/Library/AssertLib/AssertLib.inf
++  QrEncoderLib|MsGraphicsPkg/Library/QrEncoderLib/QrEncoderLib.inf
++
++# Bring-up draws DXE debug output on the framebuffer through the platform
++# SerialPortLib. Routing it into the Advanced Logger RAM buffer instead makes the
++# QR exporter the only reader, and that exporter needs a working menu, so a stall
++# between SEC and the menu leaves no observable output at all. AdvancedLogDxe
++# stays in the volume and will report "no log" until DebugLib is switched back.
+ 
+ [Components]
+   #
+@@ -91,6 +115,8 @@
+   #
+   # UniXNU boot manager stack
+   #
++  onyxPkg/Drivers/OnyxBringupReportDxe/OnyxBringupReportDxe.inf
++  UniXNUPkg/Driver/AdvancedLogDxe/AdvancedLogDxe.inf
+   UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf
+   UniXNUPkg/Driver/UniXNUDxe/UniXNUDxe.inf
+   UniXNUPkg/Application/UniXNU/UniXNU.inf
+@@ -101,4 +127,19 @@
+   FatPkg/EnhancedFatDxe/Fat.inf
+ 
+ [BuildOptions]
+-  CLANGPDB:*_*_*_DLINK_FLAGS = /FILEALIGN:0x200
++  # /Brepro replaces the random CodeView PDB signature and PE timestamp with a
++  # content hash, so the same sources reproduce the same firmware volume. Each
++  # module class needs its own line: a class-specific rule in the shared
++  # SiliciumPkg.dsc.inc would otherwise override the generic one below.
++  CLANGPDB:*_*_*_DLINK_FLAGS = /FILEALIGN:0x1000 /Brepro
++
++# Opt in only on onyx; shared SEC keeps other boards' existing handoff path.
++[BuildOptions.common.EDKII.SEC]
++  *_CLANGPDB_*_DLINK_FLAGS = /ALIGN:0x1000 /FILEALIGN:0x1000 /Brepro
++  *_CLANGPDB_AARCH64_CC_FLAGS = -DONYX_FDT_HANDOFF=1
++
++[BuildOptions.common.EDKII.DXE_CORE, BuildOptions.common.EDKII.DXE_DRIVER, BuildOptions.common.EDKII.UEFI_DRIVER, BuildOptions.common.EDKII.UEFI_APPLICATION, BuildOptions.common.EDKII.MM_CORE_STANDALONE, BuildOptions.common.EDKII.MM_STANDALONE]
++  *_CLANGPDB_*_DLINK_FLAGS = /ALIGN:0x1000 /Brepro
++
++[BuildOptions.common.EDKII.DXE_RUNTIME_DRIVER]
++  *_CLANGPDB_*_DLINK_FLAGS = /ALIGN:0x10000 /Brepro
+diff --git a/Platforms/Xiaomi/onyxPkg/onyx.fdf b/Platforms/Xiaomi/onyxPkg/onyx.fdf
+index f454fae..622cbb9 100644
+--- a/Platforms/Xiaomi/onyxPkg/onyx.fdf
++++ b/Platforms/Xiaomi/onyxPkg/onyx.fdf
+@@ -83,7 +83,11 @@ READ_LOCK_STATUS   = TRUE
+   !include Include/DXE.inc
+   !include Include/RAW.inc
+ 
++  # Bring-up diagnostics (temporary)
++  INF onyxPkg/Drivers/OnyxBringupReportDxe/OnyxBringupReportDxe.inf
++
+   # UniXNU boot manager stack
++  INF UniXNUPkg/Driver/AdvancedLogDxe/AdvancedLogDxe.inf
+   INF UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf
+   INF UniXNUPkg/Driver/UniXNUDxe/UniXNUDxe.inf
+   INF UniXNUPkg/Application/UniXNU/UniXNU.inf

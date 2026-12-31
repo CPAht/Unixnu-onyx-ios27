@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "kind": "pre-bds-app-start",
+  "recorded": "2026-11-29T02:12:00Z",
+  "why": "Two facts read out of the DXE core settle why nothing has started UniXNU yet, and neither is about the firmware's depex list. First, gEfiBdsArchProtocolGuid is installed by BdsDxe's driver entry (MdeModulePkg/Universal/BdsDxe/BdsEntry.c installs it and says so in its own file header), while the DXE core calls gBds->Entry only after CoreDispatcher returns (MdeModulePkg/Core/Dxe/DxeMain/DxeMain.c). So BdsArch installed means BdsDxe was dispatched, not that BDS ran: on this board BdsDxe is the 52nd module and the panel log ends around the 57th-60th, so BdsArch is installed before the failure. That makes 0014's hook - which runs inside BdsEntry - unreachable, and it makes 0015's stand-down on BdsArch fire before the failure 0015 exists to cover. Second, an EVT_TIMER notification at TPL_CALLBACK is delivered only when the TPL drops below it, so a module that stalls inside its own entry point holding the TPL also starves 0015's timeout. This driver waits for nothing: it is placed in Include/DXE.inc directly before GraphicsConsoleDxe and starts the application on entry.",
+  "manifest": {
+    "module": "Platforms/Xiaomi/onyxPkg/Drivers/OnyxPreBootDxe",
+    "patch": "patches/uefi/0016-onyx-preboot-app-start.patch",
+    "ffs_guid": "3A7B1C42-9D68-4E51-8C0F-2B6E5D4A91C3",
+    "log_prefix": "ONYX-PREBOOT: ",
+    "expected_binary_depex": "PUSH(gEfiPcdProtocolGuid) END",
+    "placement": "Include/DXE.inc: UniXNURamDiskDxe, then ButtonsDxe, then OnyxPreBootDxe, all inside the dispatch list; inner volume order is Fat 39, SimpleFbDxe 64, UniXNURamDiskDxe 65, ButtonsDxe 66, OnyxPreBootDxe 67",
+    "why_that_position": "The menu draws with gEfiGraphicsOutputProtocolGuid directly (UniXNULib/Ui.c takes HandleProtocol on ConsoleOutHandle and then LocateProtocol) and falls back to a text UI only when that fails, and the only module in this build that installs GOP is SimpleFbDxe (Silicon/Silicium/SiliciumPkg/Drivers/SimpleFbDxe/SimpleFb.c calls InstallMultipleProtocolInterfaces with it). 0016 placed this driver directly before GraphicsConsoleDxe, which is earlier in the FDF than SimpleFbDxe, so the application would have started without a graphics console. The position is still the design: any protocol dependency of this module's own would make it deferrable, which is the failure mode it exists to work around.",
+    "entry_behaviour": [
+      "log whether gEfiGraphicsOutputProtocolGuid is installed at this position, with its mode",
+      "connect every BlockIo controller, then count the filesystems",
+      "connect gST->ConsoleInHandle and every SimpleTextIn handle, then count them",
+      "find the firmware volume that answers ReadFile() for PcdUniXNUApplicationFile",
+      "read that file's PE32 section, LoadImage(TRUE, ...) and retry LoadImage(FALSE, ...) if the policy step refuses, then StartImage",
+      "on any failure, log why and return EFI_SUCCESS so the dispatch continues"
+    ],
+    "module_index_in_inner_fv": 67,
+    "neighbours_in_inner_fv": {
+      "64": "SimpleFbDxe (installs GOP)",
+      "65": "UniXNURamDiskDxe (publishes the payload block device)",
+      "66": "ButtonsDxe (the only SimpleTextIn provider in this build)",
+      "67": "OnyxPreBootDxe"
+    },
+    "payload_volume": "UniXNULib/Config.c finds its configuration by scanning SimpleFileSystem handles, and the only filesystem a fresh boot has is the FAT over the ramdisk. Until 0018 the ramdisk driver was listed after the DXE include - past the point the dispatch stops - so it had never run and the application was started onto a platform with no payload volume. Its BlockIo handle is now published before this module runs, and this module's ConnectBlockDevices triggers FAT's binding."
+  },
+  "artefacts": {
+    "fd": {
+      "sha256": "19e7be641854c69a320cb6e216003ae4c498180dadef1e5e062c78af3d9f2283",
+      "bytes": 3145728,
+      "shelved_as": "out/onyx-diag-preboot.fd",
+      "inner_ffs": 112,
+      "preboot_ffs": {
+        "bytes": 32854,
+        "sha256": "ed558d9f1c4ec2434678b7aaaf06739bca2970b1c0622e77858851ca0c738637",
+        "dxe_depex_bytes": "02f6f0a3134a26f03ef2e0dec512342f3408",
+        "dxe_depex_decoded": "PUSH(gEfiPcdProtocolGuid) END"
+      },
+      "log_markers_in_decompressed_inner_fv": 15,
+      "acceptance": "scripts/accept-firmware.py resolves all nine required modules from the inner volume; it says nothing about dispatch or a boot",
+      "reproducibility": "Not bit-reproducible, and per module rather than per volume: a full rebuild of the same tree differs in about 8 bytes inside every module's 16-byte RSDS CodeView signature. Measured on 2026-11-29 between this hand build and the official `unixnu firmware --uefi <checkout>` build of the identical tree: 400 differing bytes across 50 modules, the same 112 inner FFS files, the same order and the same 14 ONYX-PREBOOT markers, and no shared hash (793be978 here, 14785e10 there). This hash binds the artefact that was packed; the module contents are what is reproducible, not the bytes."
+    },
+    "image": {
+      "path": "out/onyx-diag-preboot.img",
+      "bytes": 20779008,
+      "sha256": "08fb5f9e947857ee384f8d177acd1989c2bcafa7c39cf6b087a53eb455df3c72",
+      "text_offset": 0,
+      "text_offset_zeroed_from": 2802843648,
+      "kernel_field_bytes": 3993161,
+      "kernel_field_fd_sha256_at_offset_256": "19e7be641854c69a320cb6e216003ae4c498180dadef1e5e062c78af3d9f2283",
+      "dtb_bytes": 847177
+    }
+  },
+  "predictions": [
+    {
+      "observation": "ONYX-PREBOOT lines appear with 'GOP: <w>x<h>' and then the menu",
+      "interpretation": "the dispatch reaches the 65th module, the display driver worked, and the application can draw. Milestone 1's menu becomes reachable without a boot manager."
+    },
+    {
+      "observation": "ONYX-PREBOOT reports 'LoadImage (boot policy) ... failed ... retrying without it' and the second attempt starts the menu",
+      "interpretation": "the image is loadable and the boot-policy step was what refused it; without the retry this boot would have looked like a hand-off that never started anything"
+    },
+    {
+      "observation": "ONYX-PREBOOT lines with 'filesystems after connect: 0' followed by a menu without its payload",
+      "interpretation": "the ramdisk driver did not publish a block device, so the payload FAT never appeared; the count names it without needing a photo"
+    },
+    {
+      "observation": "ONYX-PREBOOT lines appear with 'GOP: none at this position'",
+      "interpretation": "the dispatch reached this module but SimpleFbDxe did not install GOP, so the menu can only be headless. That names the display driver as the fault instead of leaving a grey screen."
+    },
+    {
+      "observation": "ONYX-PREBOOT lines appear and the log names a failed step (no filesystems, no volume carrying the application, LoadImage failed)",
+      "interpretation": "the hand-off point is reachable and the failure is named. Each of those three names a different missing piece."
+    },
+    {
+      "observation": "no ONYX-PREBOOT line at all",
+      "interpretation": "the dispatch never reaches the 65th module, so the stall is earlier than the volume order suggests and this placement cannot work. Narrower than 0016's placement on purpose: three more drivers and SimpleFbDxe are in front of it now."
+    }
+  ],
+  "next_attempt_order": {
+    "why": "This image replaces the fallback image as the first attempt: 0015 is inert on this board for the two reasons in `why`, so booting it can only produce a reading about a mechanism that cannot fire.",
+    "steps": [
+      {
+        "order": 1,
+        "image": "out/onyx-diag-preboot.img",
+        "sha256": "08fb5f9e947857ee384f8d177acd1989c2bcafa7c39cf6b087a53eb455df3c72"
+      },
+      {
+        "order": 2,
+        "image": "out/onyx-diag-gates.img",
+        "sha256": "5e0367e58515597f392448012f533b83e0284a1a33df8142618e5ed715c6ad8f"
+      },
+      {
+        "order": 3,
+        "image": "out/onyx-diag-holdpanel.img",
+        "sha256": "50c98a1b2e26cdd9d5f02744c58983a86699c1b5bfffcc599474fa75c94fd6d0"
+      }
+    ],
+    "not_a_step": "No flash, no erase, no partition write. Every attempt is `fastboot boot` on a cold-restarted bootloader, bound to the hash above."
+  },
+  "does_not_prove": [
+    "that the application starts or that any menu appears: the predictions above are a pre-registration, not a reading",
+    "that dispatch reaches the 60th module on this board",
+    "anything about authentication: LoadImage of a file in the firmware volume is whatever the DXE core already enforces, unchanged by this driver"
+  ],
+  "supersedes": "This record replaces the 0016 placement (before GraphicsConsoleDxe), the 0017 one, and the 0018 one (which started the menu before the keypad was dispatched).",
+  "official_entry_point": {
+    "command": "unixnu firmware --uefi <Mu-Silicium checkout>",
+    "what_it_runs": [
+      "the [firmware] preflight (scripts/check-firmware-inputs.py)",
+      "the EDK II build with -D FD_BASE=0xa7100000 -D FD_SIZE=0x300000 -D FD_BLOCKS=768 -D DEVICE_MODEL=onyx -D ENABLE_SECUREBOOT=0"
+    ],
+    "result": "exit 0; FD 14785e103716f9dedb736bee165f009caf56a010dd3284d40fb0d2074f569087 (3,145,728 bytes) with the same 112 inner FFS files, the same module order and the same 14 ONYX-PREBOOT markers as the bound artefact, and 400 differing bytes across 50 modules, all inside the RSDS CodeView signatures",
+    "why_it_matters": "the official entry point now runs end to end on this repository; before board.example was turned off it refused to start at all"
+  },
+  "handoff_chain": {
+    "why_here": "0018 makes the payload volume a dependency of the module that starts the menu, so the chain that produces it was checked link by link on the host.",
+    "links": [
+      {
+        "link": "BootShim keeps the bootloader x0",
+        "where": "patches/uefi/0007 (BootShim.S): the loaded image size is written, x0 is left alone"
+      },
+      {
+        "link": "SEC validates x0 and publishes the entry-argument HOB",
+        "where": "Silicon/Silicium/SiliciumPkg/Sec/Sec.c under #ifdef ONYX_FDT_HANDOFF: BuildGuidDataHob only when HandoffValid, otherwise it logs that the payload will be absent instead of downgrading silently"
+      },
+      {
+        "link": "the HOB GUID matches on both sides",
+        "where": "Sec.c and package/UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.c carry the same DAEE82E6-8090-4E72-BFB9-78C13CD4E359 literal; tests/test_handoff_contract.py fails if they ever differ (verified by mutating the driver copy)"
+      },
+      {
+        "link": "the tree carries the initrd range",
+        "where": "the packed evidence/20261128/runtime-full.dtb has /chosen/linux,initrd-start = 0xb5921000 and linux,initrd-end = 0xb7ffeb18, the same values the SEC validator rounds up to 0xb8000000 inside the Kernel reservation"
+      },
+      {
+        "link": "the driver publishes BlockIo and DevicePath",
+        "where": "UniXNURamDiskDxe.c: gEfiBlockIoProtocolGuid and gEfiDevicePathProtocolGuid, [Depex] TRUE"
+      },
+      {
+        "link": "FAT binds and the menu finds its configuration",
+        "where": "Fat (inner FV 39) is dispatched before; the pre-boot module connects the BlockIo handles, and UniXNULib/Config.c scans SimpleFileSystem for \\EFI\\UniXNU\\unixnu.toml"
+      }
+    ],
+    "what_is_still_unproven": "every link was read, parsed or compared on the host; none of it has run on the phone. A boot that logs 'filesystems after connect: 0' says the chain broke at the ramdisk link, not which link inside it."
+  }
+}

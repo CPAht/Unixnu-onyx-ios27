@@ -6,6 +6,8 @@
 > `patches/uefi/0033..0043`、[`docs/STAGE1-DISPLAY-SCOUT.md`](docs/STAGE1-DISPLAY-SCOUT.md)、
 > `evidence/stage1/`。
 
+> 规范的 Format-2 设备仓库树在 [`device/`](device/)（board.toml / porting.toml / feeds.toml / configs / dts / package / patches；root 下的 patches/tests 是其历史副本）。
+
 ## 最新进展（2026-12-31，device-verified）
 
 | 项目 | 结果 |
@@ -18,7 +20,8 @@
 | 补丁 | `patches/uefi/0033..0043`（本仓库 2026-12-31 起改用 Firef1yfly 线的 0033 v4 两寄存器 dump；原 `0033-onyx-sspp-source-registers` 已移除） |
 | GOP 验证 + 字节序（0044） | **通过**。已装 SimpleFbDxe GOP 与实测 pipe0 完全一致（fb `0xFC800000`、size `0xD89000`=1280×2772×4、ppsl 1280=5120B、`fmt=1` BGRA）；paint probe 四角色块 TL红/TR绿/BL蓝/BR白 全部正确、边框平直（照片证据）→ **BGRA 字节序 device-verified**。结论：无需新写 GOP DXE，菜单画进现有 GOP 即可见 |
 | 阶段 1 验收门（显示确定性） | **通过**（0044 镜像 `922fc0c7…` 连续 3 次 boot，三次 sink 解码 payload **逐位一致**，GOP 事实与 probe 图案每次相同；面板可见性有照片证据）。QR 日志导出器尚未实现（planned），当前固件日志走 ramoops sink 通道 |
-| 下一步 | 阶段 2：Format-2 设备仓库骨架（`UniXNU-onyx`：board.toml / porting.toml / onyx.dts / onyx_defconfig），以 fuxi/nuwa 为模板 |
+| 阶段 2：Format-2 骨架验证 | **通过**。以 Firef1yfly/UniXNU-onyx 骨架为基础：`./unixnu defconfig/fetch/status/tree` 全部通过（无冲突，unixnu.lock 已固定 xnu d8b80295/edk2 cfb93724 等源），官方 porting-record 检查器 **13 个结构化区域全部通过**；display 区域升级为 **device-verified**（0042–0044 证据入册） |
+| 下一步 | 阶段 3：最小内核启动（单核 console-only → SMP/PAC），需先用运行时证据填 DTS 的 memory@0 占位 |
 
 
 把一台 **Redmi Turbo 4 Pro / POCO F7（onyx，高通 SM8735 / 骁龙 8s Gen 4，16GB+1TB，1280×2772）**

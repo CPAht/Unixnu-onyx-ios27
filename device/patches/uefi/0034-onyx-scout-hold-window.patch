@@ -1,0 +1,54 @@
+# onyx port 0034: widen the scout hold window (Stage 1 Step A1 hold)
+#
+# Scope: OnyxDisplayScoutDxe.c only; no register access, branch or printed line
+#   changes.
+# Why: the 0033 attempt was photographed at ~84 s and showed the uniform
+#   no-boot frame. DisplayBootGraphic(BG_NO_BOOT_OS) paints that frame over the
+#   console in PlatformBootManagerUnableToBoot() as soon as the menu returns,
+#   so the 40 s dump stall (12 s rail-held) closed before the observer's photos.
+#   This revision holds 180 s on the dump path and 60 s on the rail-held path.
+# Limits: identical readings; a longer hold only makes the panel window longer.
+diff --git a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+index ace54595316c3a345dba0587040edbfea2533e2d..d8c705053e7a55d5d8844adc75948927bd7d9029 100644
+--- a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
++++ b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+@@ -13,7 +13,14 @@
+     DISP_CC GDSCs at 0x0af09000 / 0x0af0b000 (status = disabled in live FDT).
+   - v3's 7x16 = 112 register lines never reached an observer. v4 reduces the
+     dump to two decisive registers per pipe (SRC_SIZE and SRC0_ADDR, 14 lines)
+-    and extends the stall to 40 s so a panel photograph can capture every line.
++    and holds the panel so a photograph can capture every line.
++  - 2026-12-30 device attempt (0033): the panel was photographed at ~84 s and
++    showed the uniform no-boot frame, which DisplayBootGraphic(BG_NO_BOOT_OS)
++    paints over the console in PlatformBootManagerUnableToBoot(). The 0033
++    40 s dump stall (12 s on the rail-held branch) ends before that point, so
++    the reading window was simply shorter than the observer's shutter. v5
++    widens the hold to 180 s on the dump path and 60 s on the rail-held path;
++    no register access, branch or printed line changes.
+   - No repoint of the menu framebuffer is attempted here; naming a DRAM
+     SRC0_ADDR is a prerequisite for any later GOP work.
+ 
+@@ -188,7 +195,7 @@
+       // Do not touch MDSS - that is the fault 0030 died of.
+       //
+       DEBUG ((DEBUG_ERROR, ONYX_SCOUT_PREFIX "GDSC held off by rail - MDSS untouched\n"));
+-      gBS->Stall (12 * 1000 * 1000);
++      gBS->Stall (60 * 1000 * 1000);
+       return EFI_SUCCESS;
+     }
+   }
+@@ -210,9 +217,10 @@
+   DEBUG ((DEBUG_ERROR, ONYX_SCOUT_PREFIX "scan complete (v4 2-reg)\n"));
+ 
+   //
+-  // 40 s on the dump path, 12 s on the rail-held path: keeps the panel
+-  // readable long enough for a photograph of all 14 pipe lines.
+-  //
+-  gBS->Stall (40 * 1000 * 1000);
++  // 180 s on the dump path, 60 s on the rail-held path: long enough that a
++  // photograph taken any time after the scout's lines appear still catches
++  // them before the no-boot graphic overwrites the console.
++  //
++  gBS->Stall (180 * 1000 * 1000);
+   return EFI_SUCCESS;
+ }

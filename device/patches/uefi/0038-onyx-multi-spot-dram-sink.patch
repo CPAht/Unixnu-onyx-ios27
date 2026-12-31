@@ -1,0 +1,171 @@
+# onyx port 0038: multi-spot DRAM sink for the Step A1b readback
+#
+# Scope: OnyxDisplayScoutDxe.c only - SinkFlush writes the same lines, in one
+#   boot, to the base of 22 reserved-memory windows of the live FDT (7 in
+#   splash_region, xbl_ramdump x2, tme crash/log, uefi_log, chipinfo,
+#   xbl_dtlog, cpucp_scandump, soccp_sdi, pmic_minii_dump, llcc_lpi x2,
+#   dsm_partition_1, shm, and ramoops as the control that is expected to be
+#   wiped). Each copy starts with an "ONYX-RAMLOG-3 seg=N addr=0x........
+#   len=N" tag followed by the sink text, capped at 1500 bytes. The sink
+#   magic becomes ONYX-RAMLOG-3. Registers read, branch logic and stalls are
+#   unchanged.
+# Why: 0037 wrote to 0xFF200000 / 0xFF280000 inside splash_region, but the
+#   kprobe readback after that boot found boot-chain residue there instead
+#   of ONYX-RAMLOG-2 (ASCII hex at 0xFF280000, sparse pixel-like words at
+#   0xFF200000): either the splash region is rewritten during the handoff or
+#   the write did not land. One boot cannot tell which window survives, so
+#   this patch probes all plausible windows at once and Android scans them.
+# Limits: writes stay inside reserved-memory windows that the kernel never
+#   allocates from, and never touch running-firmware images (no mpss, adsp,
+#   cdsp, wpss, tz, hyp/gunyah, oem_vm, trust_ui_vm, wlan or kernel memory).
+#   No block device access; no ramoops record format.
+diff --git a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+index aa5ae662e5940718f411bcee561eea2205aa96a1..98a958280d4c101f42fa307b8798d59cde65fd0b 100644
+--- a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
++++ b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+@@ -40,6 +40,14 @@
+     mapped non-reusable in the Android linear map) at 0xFF200000 and mirror
+     0xFF280000. Root reads it back through a tracefs kprobe fetcharg on the
+     linear map address (PAGE_OFFSET 0xffffff8000000000 + paddr, VA_BITS 39).
++  - 0037 wrote, but the kprobe readback of 0xFF200000 / 0xFF280000 after the
++    0037 boot found no sink magic - the splash tail held boot-chain residue
++    instead (ASCII hex at 0xFF280000, sparse pixel-like words at 0xFF200000).
++    Either the splash region is rewritten during the handoff or the write did
++    not land. 0038 stops betting on one address: the same lines are written in
++    one boot to the base of every plausible non-reusable reserved-memory
++    window (22 spots, see mSinkSpots), each preceded by an
++    "ONYX-RAMLOG-3 seg=N addr=... len=..." tag, and Android scans all of them.
+ 
+   v2 (patch 0031) proved the safe-read ordering: the DISP_CC GDSCR status
+   registers can be read with the domain collapsed, and every MDSS access is
+@@ -86,24 +94,52 @@
+ #define ONYX_SCOUT_PREFIX  "ONYX-DISPLAY: "
+ 
+ //
+-// Self-readback sink (Stage 1 Step A1b, v3 in 0037): the panel cannot be
++// Self-readback sink (Stage 1 Step A1b, v4 in 0038): the panel cannot be
+ // relied on for readings - the no-boot graphic overwrites the console and a
+ // photograph only ever catches what happened to be on screen. The same lines
+-// are written as plain text into the tail of the display splash_region (live
+-// FDT: 0xfc800000 / 0x02b00000, "map non-reusable" in the Android linear map),
+-// far above the splash/logo buffers:
+-//
+-//   primary 0xFF200000, mirror 0xFF280000   (region ends at 0xFF2FFFFF)
+-//
+-// The ramoops route of 0035/0036 measured dead on device: even Android's own
+-// /dev/pmsg0 write does not appear in /sys/fs/pstore after a reboot, the boot
+-// chain resets that region every boot. Android's kernel has no /proc/kcore and
+-// no /dev/mem, but tracefs is mounted rw and root can attach kprobe events, so
+-// the host reads this text back through kprobe fetchargs on the linear map
+-// address (PAGE_OFFSET 0xffffff8000000000 + paddr, VA_BITS 39).
+-//
+-#define ONYX_RAMLOG_ADDR      0xFF200000
+-#define ONYX_RAMLOG_MIRROR    0xFF280000
++// are written as plain text, in one boot, to the base of every plausible
++// non-reusable reserved-memory window of the live FDT; each copy is preceded
++// by an "ONYX-RAMLOG-3 seg=N addr=0x........ len=..." tag. Android has no
++// /proc/kcore and no /dev/mem, but tracefs is mounted rw and root can attach
++// kprobe events, so the host scans every spot through kprobe fetchargs on the
++// linear map address (PAGE_OFFSET + (paddr - PHYS_OFFSET), VA_BITS 39).
++//
++// 0037's single bet (splash tail 0xFF200000 + mirror 0xFF280000) read back as
++// boot-chain residue, so survival is now measured instead of assumed. The
++// ramoops spot is kept only as a control: the boot chain resets it every boot.
++//
++#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-3"
++#define ONYX_SINK_PAYLOAD_MAX   1500
++
++typedef struct {
++  UINT32        Addr;
++  CONST CHAR8   *Name;
++} ONYX_SINK_SPOT;
++
++STATIC CONST ONYX_SINK_SPOT  mSinkSpots[] = {
++  { 0xFC808000, "splash+32k" },
++  { 0xFD000000, "splash+8m" },
++  { 0xFE000000, "splash+24m" },
++  { 0xFF000000, "splash+40m" },
++  { 0xFF200000, "splash+42m" },
++  { 0xFF280000, "splash+42m5" },
++  { 0xFF2FF000, "splash+tail" },
++  { 0xB8000000, "xbl-ramdump" },
++  { 0xB81A0000, "xbl-ramdump+1m5" },
++  { 0x81CA0000, "tme-crash-dump" },
++  { 0x81CE0000, "tme-log" },
++  { 0x81CE4000, "uefi-log" },
++  { 0x81CF4000, "chipinfo" },
++  { 0x81A00000, "xbl-dtlog" },
++  { 0x82200000, "cpucp-scandump" },
++  { 0x823A0000, "soccp-sdi" },
++  { 0x823E0000, "pmic-minii-dump" },
++  { 0xFF800000, "llcc-lpi" },
++  { 0xFFD00000, "llcc-lpi+5m" },
++  { 0x84A00000, "dsm-partition-1" },
++  { 0xFB400000, "shm" },
++  { 0xA3500000, "ramoops" }
++};
+ 
+ STATIC CHAR8  mSink[2048];
+ STATIC UINTN  mSinkLen;
+@@ -137,17 +173,43 @@
+   VOID
+   )
+ {
+-  volatile UINT8  *Primary;
+-  volatile UINT8  *Mirror;
++  volatile UINT8  *Dst;
++  UINTN           Spot;
+   UINTN           Index;
+-
+-  Primary = (volatile UINT8 *)ONYX_RAMLOG_ADDR;
+-  Mirror  = (volatile UINT8 *)ONYX_RAMLOG_MIRROR;
+-  for (Index = 0; Index < mSinkLen; Index++) {
+-    Primary[Index] = (UINT8)mSink[Index];
+-    Mirror[Index]  = (UINT8)mSink[Index];
++  UINTN           CopyLen;
++  UINTN           TagLen;
++  CHAR8           Tag[64];
++
++  CopyLen = (mSinkLen > ONYX_SINK_PAYLOAD_MAX) ? ONYX_SINK_PAYLOAD_MAX : mSinkLen;
++  for (Spot = 0; Spot < (sizeof (mSinkSpots) / sizeof (mSinkSpots[0])); Spot++) {
++    TagLen = AsciiSPrint (
++               Tag,
++               sizeof (Tag),
++               ONYX_SINK_MAGIC " seg=%u addr=0x%08x len=%u\n",
++               (UINT32)Spot,
++               mSinkSpots[Spot].Addr,
++               (UINT32)CopyLen
++               );
++    if (TagLen >= sizeof (Tag)) {
++      TagLen = sizeof (Tag) - 1;
++    }
++    Dst = (volatile UINT8 *)(UINTN)mSinkSpots[Spot].Addr;
++    for (Index = 0; Index < TagLen; Index++) {
++      Dst[Index] = (UINT8)Tag[Index];
++    }
++    for (Index = 0; Index < CopyLen; Index++) {
++      Dst[TagLen + Index] = (UINT8)mSink[Index];
++    }
++    MemoryFence ();
++    DEBUG ((
++      DEBUG_ERROR,
++      ONYX_SCOUT_PREFIX "sink seg=%u %a 0x%08x len=%u\n",
++      (UINT32)Spot,
++      mSinkSpots[Spot].Name,
++      mSinkSpots[Spot].Addr,
++      (UINT32)(TagLen + CopyLen)
++      ));
+   }
+-  MemoryFence ();
+ }
+ 
+ //
+@@ -242,7 +304,7 @@
+   UINT32  Int2Gdscr;
+   UINTN   Pipe;
+ 
+-  SinkAppend ("ONYX-RAMLOG-2 mdss=0x%08x\n", (UINT32)ONYX_MDSS_BASE);
++  SinkAppend (ONYX_SINK_MAGIC " mdss=0x%08x\n", (UINT32)ONYX_MDSS_BASE);
+ 
+   //
+   // Safe reads first: the Linux clock driver reads GDSCR status with the
