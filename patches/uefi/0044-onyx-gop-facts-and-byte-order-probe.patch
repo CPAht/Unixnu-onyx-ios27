@@ -1,0 +1,242 @@
+# onyx port 0044: GOP facts in the sink and a framebuffer byte-order probe
+#
+# Scope: OnyxDisplayScoutDxe.c + OnyxDisplayScoutDxe.inf - the sink magic
+#   becomes ONYX-RAMLOG-8; after the SSPP dump the scout locates the installed
+#   EFI_GRAPHICS_OUTPUT_PROTOCOL (SimpleFbDxe sits directly before it in the
+#   APRIORI list), records its Mode facts (FrameBufferBase, FrameBufferSize,
+#   resolution, PixelsPerScanLine, PixelFormat, MaxMode) into the sink, and -
+#   when the format is PixelBlueGreenRedReserved8BitPerColor and the
+#   framebuffer is DRAM - paints a byte-order probe: gray fill, 1 px white
+#   frame on all four edges, 64x64 corner blocks top-left red, top-right
+#   green, bottom-left blue, bottom-right white, each pixel written as bytes
+#   [B,G,R,X]. The dump-path hold stall becomes 12 s so the pattern is
+#   photographable before the BDS console repaints; the rail-held path stays
+#   at 2 s. The INF gains [Protocols] gEfiGraphicsOutputProtocolGuid.
+# Why: Step A closed with device-verified geometry (0xFC800000, 1280x2772,
+#   32 bpp, stride 5120 B). SimpleFbDxe already installs a GOP whose PCD
+#   geometry matches those numbers exactly, so a second GOP DXE would only
+#   duplicate it; what Step B needs is proof that the GOP the console and
+#   menu use IS that framebuffer, with that geometry, and the pixel byte
+#   order - none of which is verifiable from the host. The sink record makes
+#   the GOP facts device-verified through the existing 64-copy channel; the
+#   paint probe makes the byte order falsifiable by eye (red top-left means
+#   PixelBlueGreenRedReserved8BitPerColor is right; blue there means the DPU
+#   unpacks the opposite way) and the white edge frame doubles as a
+#   stride/resolution check (a wrong stride skews the frame).
+# Limits: no DPU register is written; the probe writes only into the
+#   framebuffer the GOP itself exposes, guarded by the DRAM-plausibility and
+#   resolution sanity checks; the sink layout (16 copies x 2048 stride, 4
+#   spots) is untouched and the payload stays inside ONYX_SINK_PAYLOAD_MAX
+#   (0043 len 818 + three probe lines).
+diff --git a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+index 5fe3567b7adcd38b694318c9b3ba20e4470feeca..9ec51261c4e110a9353d8dc1d3b02d63301688c0 100644
+--- a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
++++ b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+@@ -96,6 +96,28 @@
+     ONYX-RAMLOG-7 so a stale 0042 line can never be mistaken for a 0043
+     reading. Register offsets are Linux dpu_hw_sspp.c (SSPP_SRC_XY 0x08,
+     SSPP_OUT_SIZE 0x0C, SSPP_SRC_YSTRIDE0 0x24, SSPP_SRC_FORMAT 0x30).
++  - 0043 answered Step A: SRC_YSTRIDE0 = 0x1400 (5120 B = 1280 px * 4 B), so
++    the scanned framebuffer is 32 bpp; SRC_XY = (0,0) and OUT_SIZE == SRC_SIZE
++    (no offset, no scaling). SRC_FORMAT reads 0x000237FF - its field layout
++    does not match the MDP5 9-bit table, so the raw value is recorded and the
++    format question moves to the GOP side.
++  - 0044 (Step B probe): the GOP already exists - SiliciumPkg SimpleFbDxe
++    installs one in the APRIORI slot directly before this driver, and onyx's
++    PCDs declare exactly the device-verified geometry (1280x2772, 32 bpp,
++    PixelsPerScanLine 1280) with FrameBufferBase from the Display_Reserved
++    region (0xFC800000). Writing a second GOP DXE would duplicate that, so
++    0044 instead verifies it on device: the scout Locates the GOP, writes its
++    Mode facts (base, size, resolution, stride, pixel format) into the sink,
++    and paints a decisive byte-order pattern into the framebuffer -
++    64x64 corner blocks top-left red, top-right green, bottom-left blue,
++    bottom-right white, a 1 px white frame on all four edges over a gray
++    fill, each pixel written as bytes [B,G,R,X] exactly as
++    PixelBlueGreenRedReserved8BitPerColor lays them out. If the panel shows
++    red in the top-left, the byte order is confirmed; if it shows blue, the
++    DPU unpacks the other way. The white edge frame proves the stride and
++    resolution at the same time (a wrong stride skews the frame). The dump
++    path stall becomes 12 s so the pattern is photographable before the
++    console repaints; the sink magic becomes ONYX-RAMLOG-8.
+ 
+   v2 (patch 0031) proved the safe-read ordering: the DISP_CC GDSCR status
+   registers can be read with the domain collapsed, and every MDSS access is
+@@ -138,6 +160,7 @@
+ #include <Library/PrintLib.h>
+ #include <Library/UefiBootServicesTableLib.h>
+ #include <Library/UefiDriverEntryPoint.h>
++#include <Protocol/GraphicsOutput.h>
+ 
+ #define ONYX_SCOUT_PREFIX  "ONYX-DISPLAY: "
+ 
+@@ -163,7 +186,7 @@
+ // of the FDT is "nomap" - unmapped in the kernel linear map, so kprobe reads
+ // of it fault back as zero regardless of what is stored there.
+ //
+-#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-7"
++#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-8"
+ #define ONYX_SINK_PAYLOAD_MAX   1500
+ 
+ //
+@@ -427,6 +450,35 @@
+       SrcFmt,
+       SrcFmt & 0x1FF
+       );
++  }
++}
++
++STATIC
++VOID
++PaintBlock (
++  IN volatile UINT8  *Fb,
++  IN UINTN            PixelsPerScanLine,
++  IN UINTN            X,
++  IN UINTN            Y,
++  IN UINTN            Width,
++  IN UINTN            Height,
++  IN UINT8            Blue,
++  IN UINT8            Green,
++  IN UINT8            Red
++  )
++{
++  UINTN  Row;
++  UINTN  Col;
++  UINTN  Px;
++
++  for (Row = 0; Row < Height; Row++) {
++    for (Col = 0; Col < Width; Col++) {
++      Px        = ((Y + Row) * PixelsPerScanLine + (X + Col)) * 4;
++      Fb[Px + 0] = Blue;
++      Fb[Px + 1] = Green;
++      Fb[Px + 2] = Red;
++      Fb[Px + 3] = 0x00;
++    }
+   }
+ }
+ 
+@@ -543,14 +595,106 @@
+   DEBUG ((DEBUG_ERROR, ONYX_SCOUT_PREFIX "scan complete (v5 6-reg)\n"));
+   SinkAppend ("branch=dump scan complete (v5 6-reg)\n");
+   OnyxScoutMark (5, "ONYX-P0040 SCOUT-DUMP-DONE\n");
++
++  //
++  // 0044: record the installed GOP's Mode facts and paint a byte-order probe.
++  // SimpleFbDxe sits directly before this driver in the APRIORI list, so the
++  // protocol must already be present; a locate failure is itself a finding
++  // and goes into the sink either way.
++  //
++  VOID  *GopIface  = NULL;
++  EFI_STATUS  GopStatus;
++
++  GopStatus = gBS->LocateProtocol (&gEfiGraphicsOutputProtocolGuid, NULL, &GopIface);
++  if (EFI_ERROR (GopStatus) || (GopIface == NULL)) {
++    DEBUG ((DEBUG_ERROR, ONYX_SCOUT_PREFIX "gop locate failed Status=0x%lx\n", (UINT64)GopStatus));
++    SinkAppend ("gop locate failed Status=0x%lx\n", (UINT64)GopStatus);
++  } else {
++    EFI_GRAPHICS_OUTPUT_PROTOCOL         *Gop;
++    EFI_GRAPHICS_OUTPUT_MODE_INFORMATION  *Mi;
++
++    Gop = (EFI_GRAPHICS_OUTPUT_PROTOCOL *)GopIface;
++    Mi  = (Gop->Mode != NULL) ? Gop->Mode->Info : NULL;
++    if (Mi == NULL) {
++      DEBUG ((DEBUG_ERROR, ONYX_SCOUT_PREFIX "gop present but Mode/Info NULL\n"));
++      SinkAppend ("gop present but Mode/Info NULL\n");
++    } else {
++      DEBUG ((
++        DEBUG_ERROR,
++        ONYX_SCOUT_PREFIX "gop fb=0x%lx size=0x%lx %ux%u ppsl=%u fmt=%u maxmode=%u\n",
++        (UINT64)Gop->Mode->FrameBufferBase,
++        (UINT64)Gop->Mode->FrameBufferSize,
++        Mi->HorizontalResolution,
++        Mi->VerticalResolution,
++        Mi->PixelsPerScanLine,
++        Mi->PixelFormat,
++        (UINT32)Gop->Mode->MaxMode
++        ));
++      SinkAppend (
++        "gop fb=0x%lx size=0x%lx %ux%u ppsl=%u fmt=%u maxmode=%u\n",
++        (UINT64)Gop->Mode->FrameBufferBase,
++        (UINT64)Gop->Mode->FrameBufferSize,
++        Mi->HorizontalResolution,
++        Mi->VerticalResolution,
++        Mi->PixelsPerScanLine,
++        Mi->PixelFormat,
++        (UINT32)Gop->Mode->MaxMode
++        );
++
++      if ((Mi->PixelFormat == PixelBlueGreenRedReserved8BitPerColor) &&
++          (Gop->Mode->FrameBufferBase >= 0x80000000) &&
++          (Mi->HorizontalResolution >= 2) &&
++          (Mi->VerticalResolution >= 2) &&
++          (Mi->HorizontalResolution <= 8192) &&
++          (Mi->VerticalResolution <= 8192)) {
++        volatile UINT8  *Fb;
++        UINTN            W;
++        UINTN            H;
++        UINTN            Ppsl;
++
++        Fb   = (volatile UINT8 *)(UINTN)Gop->Mode->FrameBufferBase;
++        W    = Mi->HorizontalResolution;
++        H    = Mi->VerticalResolution;
++        Ppsl = Mi->PixelsPerScanLine;
++
++        //
++        // Byte-order probe, written exactly as
++        // PixelBlueGreenRedReserved8BitPerColor lays memory out: bytes
++        // [B,G,R,X]. Red = B0 G0 R255. If the panel shows red top-left the
++        // byte order is confirmed; blue there means the DPU unpacks the
++        // opposite way. The white edge frame doubles as a stride/resolution
++        // check: a wrong stride skews the frame.
++        //
++        PaintBlock (Fb, Ppsl, 0, 0, W, H, 0x20, 0x20, 0x20);
++        PaintBlock (Fb, Ppsl, 0, 0, W, 1, 0xFF, 0xFF, 0xFF);
++        PaintBlock (Fb, Ppsl, 0, H - 1, W, 1, 0xFF, 0xFF, 0xFF);
++        PaintBlock (Fb, Ppsl, 0, 0, 1, H, 0xFF, 0xFF, 0xFF);
++        PaintBlock (Fb, Ppsl, W - 1, 0, 1, H, 0xFF, 0xFF, 0xFF);
++        PaintBlock (Fb, Ppsl, 0, 0, 64, 64, 0x00, 0x00, 0xFF);
++        PaintBlock (Fb, Ppsl, W - 64, 0, 64, 64, 0x00, 0xFF, 0x00);
++        PaintBlock (Fb, Ppsl, 0, H - 64, 64, 64, 0xFF, 0x00, 0x00);
++        PaintBlock (Fb, Ppsl, W - 64, H - 64, 64, 64, 0xFF, 0xFF, 0xFF);
++        MemoryFence ();
++
++        DEBUG ((DEBUG_ERROR, ONYX_SCOUT_PREFIX "fb probe painted TL=red TR=green BL=blue BR=white frame=white bytes=[B,G,R,X]\n"));
++        SinkAppend ("fb probe painted TL=red TR=green BL=blue BR=white frame=white bytes=[B,G,R,X]\n");
++        OnyxScoutMark (6, "ONYX-P0044 SCOUT-FB-PROBE\n");
++      } else {
++        DEBUG ((DEBUG_ERROR, ONYX_SCOUT_PREFIX "fb probe skipped: fmt %u or fb out of range\n", Mi->PixelFormat));
++        SinkAppend ("fb probe skipped: fmt %u or fb out of range\n", Mi->PixelFormat);
++      }
++    }
++  }
++
+   SinkFlush ();
+ 
+   //
+-  // 0042: the hold window is 2 s on both paths. The 180 s / 60 s window existed
+-  // so a photograph could catch the console lines; the kprobe readback of the
+-  // ramoops sink is the channel now, and the long stall only adds three
+-  // minutes to every device attempt.
++  // 0042 cut the hold window to 2 s because the kprobe readback replaced the
++  // photograph. 0044 reintroduces a photographable window on the dump path
++  // only: the probe pattern is on the panel from this moment until the BDS
++  // console repaints, and 12 s gives a camera a fair chance to catch it. The
++  // rail-held path stays at 2 s (nothing was painted there - the DPU is off).
+   //
+-  gBS->Stall (2 * 1000 * 1000);
++  gBS->Stall (12 * 1000 * 1000);
+   return EFI_SUCCESS;
+ }
+diff --git a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.inf b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.inf
+index c73dacd3c16e847bc1f469a3af8931c2d8f6ba70..4fe4c184352fe86f60c3269caf022b824a542d8d 100644
+--- a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.inf
++++ b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.inf
+@@ -28,6 +28,9 @@
+   UefiBootServicesTableLib
+   UefiDriverEntryPoint
+ 
++[Protocols]
++  gEfiGraphicsOutputProtocolGuid ## CONSUMES
++
+ #
+ # READ-ONLY reconnaissance: the driver issues no writes and registers nothing,
+ # so it changes no display state and a wrong base only reads an unmapped bus.

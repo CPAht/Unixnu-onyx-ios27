@@ -28,5 +28,10 @@
     "log": "reboot bootloader (0, '')\nfastboot up at +10.9s\nfastboot boot -> (0, \"Sending 'boot.img' (36676 KB)                      OKAY [  0.849s]\\nBooting                                            OKAY [  0.172s]\\nFinished. Total time: 1.055s\")\nandroid back at fb+151.6s total+162.5s\n(0, '10:40:26 up 0 min,  0 users,  load average: 2.28, 0.48, 0.16')",
     "fastboot_to_android_s": 151.6,
     "total_s": 162.5
+  },
+  "0044": {
+    "fastboot_to_android_s": 123.0,
+    "total_s": 132.9,
+    "note": "device dropped off USB before first attempt; re-plugged, single clean run"
   }
 }

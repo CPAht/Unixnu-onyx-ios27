@@ -47,14 +47,14 @@ CHUNK = 64
 ROUND_CHUNKS = 10  # 640 B per trace event: the trace line buffer is one 4K page
 ROUND_BYTES = CHUNK * ROUND_CHUNKS
 
-MAGIC = b'ONYX-RAMLOG-7'
-SPOT_READ = 800   # tag (44) + payload (~740) with margin, < stride 2048
+MAGIC = b'ONYX-RAMLOG-8'
+SPOT_READ = 1024  # tag (44) + payload 966 (0044) with margin, < stride 2048
 COPY_STRIDE = 2048
 COPIES = 16
 MARKER_MAGIC = b'ONYX-P0040'
 MARKER_READ = 128
 EVIDENCE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                        '..', 'evidence', 'ramlog-0042.txt')
+                        '..', 'evidence', 'ramlog-0044.txt')
 
 # Same order as mSinkSpots[] in OnyxDisplayScoutDxe.c (patch 0039..0042).
 SPOTS = [

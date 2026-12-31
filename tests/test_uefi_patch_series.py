@@ -78,6 +78,7 @@ SERIES = [
     '0041-onyx-apriori-display-scout.patch',
     '0042-onyx-sink-16-copies.patch',
     '0043-onyx-pipe-format-regs.patch',
+    '0044-onyx-gop-facts-and-byte-order-probe.patch',
 ]
 
 # Apply tree per patch. M = Mu-Silicium checkout at the baseline commit (the
@@ -122,6 +123,7 @@ TARGETS = {
     '0041-onyx-apriori-display-scout.patch': 'M',
     '0042-onyx-sink-16-copies.patch': 'M',
     '0043-onyx-pipe-format-regs.patch': 'M',
+    '0044-onyx-gop-facts-and-byte-order-probe.patch': 'M',
 }
 
 # The port's Mu checkout, resolved the way tests/test_accept_firmware.py does
@@ -1221,9 +1223,62 @@ class GdscUnCollapseTests(unittest.TestCase):
         body = self.live_scout()
         for offset in ('0x5000', '0x7000', '0x25000', '0x27000', '0x29000', '0x2B000', '0x2D000'):
             self.assertIn(offset, body)
-        self.assertGreaterEqual(body.count('Stall (2 * 1000 * 1000)'), 2,
-                                '0042 holds 2 s on both the dump and the rail-held path')
+        self.assertGreaterEqual(body.count('Stall (2 * 1000 * 1000)'), 1,
+                                'the rail-held path keeps a 2 s hold')
+        self.assertIn('gBS->Stall (12 * 1000 * 1000);', body,
+                      '0044 gives the probe pattern a 12 s photographable window')
 
+
+class GopPaintProbeTests(unittest.TestCase):
+    """0044: GOP Mode facts in the sink and a framebuffer byte-order probe.
+
+    Step A closed with device-verified geometry (0xFC800000, 1280x2772, 32
+    bpp, stride 5120 B). SimpleFbDxe already installs a GOP whose PCD
+    geometry matches, so Step B verifies the existing protocol on device
+    instead of duplicating it: the sink records the GOP's Mode facts through
+    the 64-copy channel, and a paint pattern (gray fill, white edge frame,
+    corner blocks red/green/blue/white written as bytes [B,G,R,X]) makes the
+    byte order falsifiable by eye and the stride visible.
+    """
+
+    PATCH = '0044-onyx-gop-facts-and-byte-order-probe.patch'
+    SCOUT = 'Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c'
+
+    def test_inf_consumes_the_gop_protocol(self):
+        text = patch_text(self.PATCH)
+        self.assertIn('+[Protocols]', text)
+        self.assertIn('+  gEfiGraphicsOutputProtocolGuid ## CONSUMES', text)
+
+    def test_locate_then_record_then_paint(self):
+        text = patch_text(self.PATCH)
+        self.assertIn('-#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-7"', text)
+        self.assertIn('+#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-8"', text)
+        self.assertIn('+  GopStatus = gBS->LocateProtocol (&gEfiGraphicsOutputProtocolGuid, NULL, &GopIface);', text)
+        self.assertIn('+        "gop fb=0x%lx size=0x%lx %ux%u ppsl=%u fmt=%u maxmode=%u\\n",', text)
+        self.assertIn('+      if ((Mi->PixelFormat == PixelBlueGreenRedReserved8BitPerColor) &&', text)
+        self.assertIn('+        PaintBlock (Fb, Ppsl, 0, 0, 64, 64, 0x00, 0x00, 0xFF);', text)
+        self.assertIn('+        PaintBlock (Fb, Ppsl, W - 64, H - 64, 64, 64, 0xFF, 0xFF, 0xFF);', text)
+        self.assertIn('+  gBS->Stall (12 * 1000 * 1000);', text)
+
+    def test_paint_block_writes_bgra_bytes(self):
+        body = '\n'.join(added_source(self.PATCH, self.SCOUT))
+        self.assertIn('Fb[Px + 0] = Blue;', body)
+        self.assertIn('Fb[Px + 1] = Green;', body)
+        self.assertIn('Fb[Px + 2] = Red;', body)
+        self.assertIn('Fb[Px + 3] = 0x00;', body)
+        self.assertNotIn('CpuDeadLoop', body)
+
+    def test_live_tree_matches(self):
+        body = (MU / 'Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c').read_text()
+        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-8"', body)
+        self.assertIn('gBS->LocateProtocol (&gEfiGraphicsOutputProtocolGuid', body)
+        self.assertIn('fb probe painted TL=red TR=green BL=blue BR=white frame=white bytes=[B,G,R,X]', body)
+        self.assertIn('OnyxScoutMark (6, "ONYX-P0044 SCOUT-FB-PROBE\\n");', body)
+        inf = (MU / 'Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.inf').read_text()
+        self.assertIn('gEfiGraphicsOutputProtocolGuid ## CONSUMES', inf)
+        self.assertIn('gBS->Stall (12 * 1000 * 1000);', body)
+        self.assertEqual(body.count('gBS->Stall (2 * 1000 * 1000)'), 1)
+        self.assertEqual(body.count('gBS->Stall (12 * 1000 * 1000)'), 1)
 
 class UefiSeriesTests(unittest.TestCase):
     def test_series_list_is_exactly_the_reviewed_one(self):
@@ -1548,7 +1603,7 @@ class RamoopsTailSinkTests(unittest.TestCase):
 
     def test_live_tree_matches(self):
         body = (MU / 'Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c').read_text()
-        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-7"', body)
+        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-8"', body)
         self.assertIn('#define ONYX_SINK_PAYLOAD_MAX   1500', body)
         self.assertEqual(body.count('  { 0x'), 4)
         self.assertNotIn('ONYX-RAMLOG-2', body)
@@ -1585,7 +1640,7 @@ class DispatchProgressMarkerTests(unittest.TestCase):
     def test_live_tree_matches(self):
         base = MU / 'Platforms/Xiaomi/onyxPkg/Drivers'
         scout = (base / 'OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c').read_text()
-        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-7"', scout)
+        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-8"', scout)
         self.assertIn('OnyxScoutMark (0, "ONYX-P0040 SCOUT-ENTRY\\n");', scout)
         entry = scout.index('OnyxScoutMark (0,')
         self.assertLess(entry, scout.index('OnyxScoutMark (1,'))
@@ -1646,7 +1701,7 @@ class SinkSixteenCopiesTests(unittest.TestCase):
 
     def test_live_tree_matches(self):
         body = (MU / 'Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c').read_text()
-        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-7"', body)
+        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-8"', body)
         self.assertIn('#define ONYX_SINK_COPIES        16', body)
         self.assertIn('#define ONYX_SINK_COPY_STRIDE   2048', body)
         self.assertNotIn('ONYX-RAMLOG-6', body)
@@ -1692,7 +1747,7 @@ class PipeFormatRegsTests(unittest.TestCase):
         self.assertIn('#define ONYX_SSPP_OUT_SIZE    0x0C', body)
         self.assertIn('#define ONYX_SSPP_SRC_YSTRIDE0 0x24', body)
         self.assertIn('#define ONYX_SSPP_SRC_FORMAT  0x30', body)
-        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-7"', body)
+        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-8"', body)
         self.assertIn('scan complete (v5 6-reg)', body)
         self.assertNotIn('v4 2-reg', body)
 

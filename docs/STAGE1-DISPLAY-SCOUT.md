@@ -154,6 +154,32 @@ pipe0 VIG SRC_XY=0x00000000 (0,0) OUT_SIZE=0x0AD40500 (1280x2772)
 
 ---
 
+## 五点八、0044：GOP 事实与字节序 probe（2026-12-31，device-verified）
+
+关键修正：**不需要新写 GOP DXE**。SimpleFbDxe（SiliciumPkg）已安装 GOP，其基址取自
+memory map 的 `Display_Reserved` 区、分辨率/色深来自 onyx.dsc PCD——全部与 0043 的
+SSPP 实测吻合。0044 因此改为**设备端验证现有 GOP**：
+
+```
+gop fb=0xFC800000 size=0xD89000 1280x2772 ppsl=1280 fmt=1 maxmode=1
+fb probe painted TL=red TR=green BL=blue BR=white frame=white bytes=[B,G,R,X]
+```
+
+- GOP 基址 `0xFC800000` = pipe0 `SRC0_ADDR`；size `0xD89000` = 1280×2772×4 整；
+  ppsl 1280 = stride 5120 B；`fmt=1` = `PixelBlueGreenRedReserved8BitPerColor`。
+- paint probe（灰底 + 白色 1px 边框 + 四角 64×64 色块，逐像素按 [B,G,R,X] 写）照片证实
+  **TL=红 / TR=绿 / BL=蓝 / BR=白，边框平直** → BGRA 字节序与 stride 双双确认
+  （证据 `evidence/stage1/0044-probe-photo.jpg`）。
+- 结论：UniXNU 菜单只要画进这个 GOP 就会出现在面板上。阶段 1 剩终极验收门：
+  同一镜像 3 次冷启动菜单可见 + QR 日志导出。
+- 0044 同时把 dump 路径 hold 提到 12 s（拍照窗口），sink magic 升 `ONYX-RAMLOG-8`，
+  `read-phys.py` 读回窗口 800→1024 B（0044 payload 966 B + tag 超出旧窗口）。
+
+证据：`evidence/stage1/ramlog-0044.txt`、`firmware-acceptance-0044.json`（FD `58bc25b4…`）、
+`0044-probe-photo.jpg`、`docs/bringup/stage1-0044-reading.json`。
+
+---
+
 ## 六、已知限制与下一步
 
 - 0042 只跑了 1 次真机；「同哈希多次冷启动稳定读数」还没做。

@@ -1,0 +1,39 @@
+{
+  "round": "0044",
+  "date": "2026-12-31",
+  "status": "device-verified",
+  "image": {
+    "file": "onyx-0044-gopprobe.img",
+    "sha256": "922fc0c7f1e9e3a2c46fa46552688b463a9a9e8b4d0b41b84ec60ed27c4dcba7",
+    "fd_sha256": "58bc25b46943a3cdd5e5a25cf80a52b518bb27adbd8ba48fa35cfd4241e8ba95",
+    "boot": "fastboot boot only, no partition written",
+    "fastboot_to_android_s": 123.0
+  },
+  "gop_mode_facts": {
+    "source": "LocateProtocol(gEfiGraphicsOutputProtocolGuid) then QueryMode(0), recorded via ramoops sink, 64-copy vote decode zero-error",
+    "framebuffer_base": "0xFC800000",
+    "framebuffer_size": "0xD89000 (14192640 = 1280*2772*4)",
+    "resolution": "1280x2772",
+    "pixels_per_scan_line": 1280,
+    "stride_bytes": 5120,
+    "pixel_format_enum": 1,
+    "pixel_format_name": "PixelBlueGreenRedReserved8BitPerColor (BGRA)",
+    "max_mode": 1
+  },
+  "cross_check_vs_0043_sspp": {
+    "pipe0_SRC0_ADDR": "0xFC800000 == GOP framebuffer_base",
+    "pipe0_SRC_SIZE_OUT_SIZE": "1280x2772 == GOP resolution",
+    "pipe0_SRC_YSTRIDE0": "5120 B == GOP ppsl(1280) * 4",
+    "verdict": "the installed SimpleFbDxe GOP drives exactly the pipe the panel scans"
+  },
+  "byte_order_probe": {
+    "paint": "bytes [B,G,R,X] per pixel; gray fill + white 1px edge frame + 64x64 corner blocks TL=red TR=green BL=blue BR=white",
+    "observed": "photo evidence/stage1/0044-probe-photo.jpg: TL=red TR=green BL=blue BR=white, frame straight",
+    "verdict": "BGRA byte order confirmed on device; PixelBlueGreenRedReserved8BitPerColor is correct; stride/geometry visually consistent"
+  },
+  "conclusion": "Step B verification complete without rewriting the GOP: SimpleFbDxe already drives the scanned pipe with matching geometry, and the byte order is BGRA. UniXNU menu drawing into this GOP is expected to be visible on the panel.",
+  "remaining_planned": [
+    "stage-1 acceptance gate: UniXNU interactive menu visible + QR log export, 3 cold boots same image",
+    "SRC_FORMAT 0x000237FF semantic interpretation against sm8735 DPU catalog"
+  ]
+}

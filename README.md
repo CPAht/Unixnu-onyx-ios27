@@ -16,7 +16,8 @@
 | 回读通道 | UEFI 写进 `ramoops` 尾部（`map non-reusable`），Android 侧用 tracefs kprobe 读线性映射地址；字节会随机丢位，0042/0043 用 4 spot × 16 副本 + 逐位计票（阈值 12/64）零误差还原（`scripts/read-phys.py --scan`） |
 | 关键转折 | 派发顺序是先 APRIORI 列表、再 FV 顺序；这块板子在 APRIORI 阶段就停住，所以只列在 `DXE.inc` 的 scout 从未执行（0040 的 0/13 进度标记）。0041 把 scout 加进 `APRIORI.inc`（紧跟 `SimpleFbDxe`，第 48 位）后跑通 |
 | 补丁 | `patches/uefi/0033..0043`（本仓库 2026-12-31 起改用 Firef1yfly 线的 0033 v4 两寄存器 dump；原 `0033-onyx-sspp-source-registers` 已移除） |
-| 下一步 | Step B：DPU v10 GOP DXE，framebuffer 指向 `0xFC800000`，模式 1280×2772 / 32bpp / stride 5120（几何与 bpp 已 device-verified，字节序待 GOP 内 paint probe 验证） |
+| GOP 验证 + 字节序（0044） | **通过**。已装 SimpleFbDxe GOP 与实测 pipe0 完全一致（fb `0xFC800000`、size `0xD89000`=1280×2772×4、ppsl 1280=5120B、`fmt=1` BGRA）；paint probe 四角色块 TL红/TR绿/BL蓝/BR白 全部正确、边框平直（照片证据）→ **BGRA 字节序 device-verified**。结论：无需新写 GOP DXE，菜单画进现有 GOP 即可见 |
+| 下一步 | 阶段 1 终极验收门：同一镜像 3 次冷启动 UniXNU 交互菜单可见 + QR 日志导出 |
 
 
 把一台 **Redmi Turbo 4 Pro / POCO F7（onyx，高通 SM8735 / 骁龙 8s Gen 4，16GB+1TB，1280×2772）**
