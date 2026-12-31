@@ -1,0 +1,69 @@
+{
+  "step": "stage1-0054-menu-qr-image",
+  "date": "2026-12-31",
+  "status": "host-verified",
+  "hardware_tested": false,
+  "gate": "stage 1 - visible interactive UniXNU menu + QR Advanced Logger export",
+  "device_gate": "planned: requires fastboot boot only, 3 cold boots of this exact image, photo of visible interactive menu, and QR export of full firmware log",
+  "image": {
+    "file": "/Users/ht/WorkBuddy/2026-12-30-20-33-38/artifacts/stage1/onyx-0054-stage1-menu-qr.img",
+    "sha256": "abe68da528b6031deffe0d44aa31516de59ce45dfbccc54ca1158b0d1436088d",
+    "bytes": 37556224,
+    "header_version": 4,
+    "header_size": 1584,
+    "text_offset": "0x0",
+    "text_offset_zeroed_from": "0xa7100000",
+    "kernel_field_offset": 4096,
+    "kernel_field_bytes": 3993161,
+    "kernel_field_sha256": "3f1f2a3611ea73552dfb4e15df9826205da0fb375de64c64e3a4c35a40c95d10",
+    "ramdisk_offset": 3997696,
+    "ramdisk_bytes": 33554432
+  },
+  "components": {
+    "fd": {
+      "path": "/Users/ht/WorkBuddy/2026-12-30-20-33-38/.work/Mu-Silicium/Build/onyxPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd",
+      "bytes": 3145728,
+      "sha256": "316457be5c24bd5bf50808f9bdb2080ebbf3483e0f98a9e957c1bc4c2a2a1588"
+    },
+    "payload": {
+      "path": "/Users/ht/WorkBuddy/2026-12-30-20-33-38/artifacts/stage1/menu-payload.img",
+      "bytes": 33554432,
+      "sha256": "fa0f4d985549fba657854ff1dba90de4c3e0f4413a7d9039f34e31d544a1cb2a",
+      "config": "timeout=60, default=tools, entries Tools/Restart/Power off; no kernel or DRAM handoff"
+    },
+    "dtb": {
+      "path": "/Users/ht/WorkBuddy/2026-12-30-20-33-38/evidence/fdt.dtb",
+      "bytes": 847177,
+      "sha256": "ad98c85c968d5c00663778168bc3b672681f0b9977a3ade20deb46520d639146"
+    },
+    "shim_bytes": 256
+  },
+  "firmware_modules_host_checked": [
+    "AdvancedLogDxe",
+    "DarwinBoot",
+    "DiskIoDxe",
+    "EnglishDxe",
+    "Fat",
+    "PartitionDxe",
+    "UniXNU",
+    "UniXNUDxe",
+    "UniXNURamDiskDxe"
+  ],
+  "host_checks": {
+    "accept_firmware": "fd sha256 316457be...; AdvancedLogDxe present; notice: host-side structure only",
+    "test_uefi_patch_series": "119 tests OK",
+    "test_make_menu_image": "5 tests OK",
+    "bootimg_text_offset": "0xa7100000 -> 0x0"
+  },
+  "source_revisions": {
+    "unixnu_onyx_head": "956f9353ac15c5c54adb29e8052aa17694cfee79",
+    "unixnu_onyx_worktree": "dirty (board.toml, patches/xnu/series, unixnu.lock, tests/test_port_policy.py, sheng/stacks patches)",
+    "unixnu_head": "49f29a41760928f1d5666b295c73612cb1a6ce86",
+    "mu_silicium_head": "1d0f1e41018b2519ab9b41b60ac073453e346ba0"
+  },
+  "commands": [
+    "python3 scripts/accept-firmware.py --fd ../Mu-Silicium/Build/onyxPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd --unixnu ../UniXNU --uefi ../Mu-Silicium --json /tmp/onyx-firmware-accept-now.json",
+    "python3 scripts/make-menu-image.py --fd ../Mu-Silicium/Build/onyxPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd --dtb ../../evidence/fdt.dtb --ramdisk ../../artifacts/stage1/menu-payload.img --output ../../artifacts/stage1/onyx-0054-stage1-menu-qr.img"
+  ],
+  "device_command_when_available": "fastboot boot /Users/ht/WorkBuddy/2026-12-30-20-33-38/artifacts/stage1/onyx-0054-stage1-menu-qr.img"
+}

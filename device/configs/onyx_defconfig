@@ -5,5 +5,9 @@ CONFIG_XNU_SOURCE_PTHREAD=y
 CONFIG_XNU_ARM_DT_PLATFORM=y
 CONFIG_XNU_ARMCPU=y
 CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
+# Fileset prelink: the native kernel must carry split-segment relocation
+# records (LDFLAGS_KERNEL_ONLY_SUBARCH_arm64e switches to -add_split_seg_info
+# when this is 1; the 0 branch is the standalone threaded-starts MH_EXECUTE).
+CONFIG_XNU_KERNEL_CHAINED_FIXUPS=y
 # CONFIG_XNU_NATIVE_UFS is not set
 # CONFIG_XNU_NATIVE_ADRENO is not set

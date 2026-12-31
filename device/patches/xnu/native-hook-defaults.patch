@@ -1,15 +1,15 @@
 diff --git a/osfmk/conf/files b/osfmk/conf/files
-index d0baba3..9be9053 100644
+index 75bbfc1..7b3da20 100644
 --- a/osfmk/conf/files
 +++ b/osfmk/conf/files
-@@ -190,6 +190,7 @@ osfmk/kern/sched_multiq.c	optional config_sched_multiq
+@@ -185,6 +185,7 @@ osfmk/kern/sched_rt.c       standard
  osfmk/kern/sfi.c			standard
  osfmk/kern/smr.c		standard
  osfmk/kern/stack.c			standard
 +osfmk/kern/native_hook_defaults.c	standard
  osfmk/kern/startup.c			standard
+ osfmk/kern/static_if_common.c	standard
  osfmk/kern/sync_sema.c		standard
- osfmk/kern/syscall_subr.c		standard
 diff --git a/osfmk/kern/native_hook_defaults.c b/osfmk/kern/native_hook_defaults.c
 new file mode 100644
 index 0000000..8a63666

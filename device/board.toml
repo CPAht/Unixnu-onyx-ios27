@@ -24,6 +24,21 @@ include = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "XnuPrelink", "DarwinBoot"]
 
 [kernel]
 defconfig = "onyx_defconfig"
+# The arm64e arch layer leaves [kernel] archives empty; the kernel link still
+# consumes every archive below (CRYPTO_ARCHIVE at build-xnu-4k-baseline.sh:629
+# is build-corecrypto-14.py --namespace's product), so the board lists the
+# arm64-arch archive recipe set explicitly for the 12377 build.
+archives = [
+  "build-corecrypto-14.py",
+  "build-corecrypto-14.py --namespace",
+  "component:ArmDTPlatform",
+  "component:ArmCpu",
+  "component:SoftwareAES",
+  "build-software-aes-bindings.py",
+  "build-mockfs-fixture.py",
+  "build-libpthread-kernel.py",
+  "build-fileset-release-reference.py --tree . --lto",
+]
 config_fragments = ["arch:configs/common.config", "soc:configs/sm8735.config", "os:configs/ipados.config"]
 # arch: resolves to profiles/arch/arm64e (the 24A446 profile default): its
 # patches/xnu/series (100 patches) targets the xnu-12377.121.6 kernel line.

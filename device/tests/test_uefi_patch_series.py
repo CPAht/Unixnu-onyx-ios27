@@ -81,6 +81,7 @@ SERIES = [
     '0044-onyx-gop-facts-and-byte-order-probe.patch',
     '0045-onyx-efi-memmap-spans.patch',
     '0046-onyx-sink-32-copies.patch',
+    '0047-onyx-apriori-preboot-and-ramdisk.patch',
 ]
 
 # Apply tree per patch. M = Mu-Silicium checkout at the baseline commit (the
@@ -128,6 +129,7 @@ TARGETS = {
     '0044-onyx-gop-facts-and-byte-order-probe.patch': 'M',
     '0045-onyx-efi-memmap-spans.patch': 'M',
     '0046-onyx-sink-32-copies.patch': 'M',
+    '0047-onyx-apriori-preboot-and-ramdisk.patch': 'M',
 }
 
 # The port's Mu checkout, resolved the way tests/test_accept_firmware.py does

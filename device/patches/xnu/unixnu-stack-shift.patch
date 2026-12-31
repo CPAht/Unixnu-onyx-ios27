@@ -1,0 +1,38 @@
+diff --git a/osfmk/conf/files b/osfmk/conf/files
+index 7b3da20..97d7a57 100644
+--- a/osfmk/conf/files
++++ b/osfmk/conf/files
+@@ -186,6 +186,7 @@ osfmk/kern/sfi.c			standard
+ osfmk/kern/smr.c		standard
+ osfmk/kern/stack.c			standard
+ osfmk/kern/native_hook_defaults.c	standard
++osfmk/kern/unixnu_stack_shift.c		standard
+ osfmk/kern/startup.c			standard
+ osfmk/kern/static_if_common.c	standard
+ osfmk/kern/sync_sema.c		standard
+diff --git a/osfmk/kern/unixnu_stack_shift.c b/osfmk/kern/unixnu_stack_shift.c
+new file mode 100644
+index 0000000..c7b8027
+--- /dev/null
++++ b/osfmk/kern/unixnu_stack_shift.c
+@@ -0,0 +1,20 @@
++/*
++ * Stack allocation alignment shift for the native 4 KiB-page kernel.
++ *
++ * AppleMobileFileIntegrity's CoreEntitlements DER iterator checks the kernel
++ * stack pointer against the page shift it reads from its PAGE_SHIFT_CONST GOT
++ * slot (sp & ((1 << shift) - 1) < 0x80 takes the error exit). On 16 KiB-page
++ * Apple kernels the two lower guard pages make that check hold; on the 4 KiB
++ * native kernel the stack starts 8 KiB into a 32 KiB-aligned allocation, so
++ * the page shift (12) produces false out-of-stack errors at fixed call depths
++ * (OSEntitlements copyDictionary failed with 14 on the exec path).
++ *
++ * The prelink binds AMFI's PAGE_SHIFT_CONST GOT slot to this symbol (the
++ * allocation alignment shift, 15 = 32 KiB), for which sp & mask stays at
++ * least 8 KiB inside any stack. Other components keep PAGE_SHIFT_CONST for
++ * page arithmetic. See kits/XnuPrelink/fixtures/fileset-24A446-symbols.json
++ * for the recorded site and evidence.
++ */
++#include <kern/cpu_data.h>
++
++int unixnu_kernel_stack_shift = 15;

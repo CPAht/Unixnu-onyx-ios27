@@ -1,0 +1,40 @@
+# onyx port 0047: dispatch the payload ramdisk and the pre-boot app start from APRIORI
+#
+# Scope: Include/APRIORI.inc adds UniXNURamDiskDxe and OnyxPreBootDxe after
+#   GraphicsConsoleDxe (before RscDxe) in the APRIORI DXE list; no source code,
+#   INF, FDF or DXE.inc content changes, and both modules remain listed once
+#   in DXE.inc for the FV file set.
+# Why: the 2026-11-29 tail-hold record already proved that the DXE.inc-only
+#   OnyxPreBootDxe never dispatches on this board ("the hold directly below
+#   OnyxPreBootDxe never ran; GraphicsConsoleDxe cleared the screen"). 0041
+#   moved only OnyxDisplayScoutDxe into APRIORI. 0054's photos show the same
+#   order: driver load log -> scout fb probe (four corners, bytes=[B,G,R,X],
+#   mm total=72 spans=8) -> uniform light grey screen from GraphicsConsoleDxe,
+#   with no UniXNU menu. Without this patch, OnyxPreBootDxe and
+#   UniXNURamDiskDxe are never reached, so the menu cannot start.
+# Limits: ordering change only; no register, framebuffer, payload or kernel
+#   change. Placing both after GraphicsConsoleDxe means the console driver has
+#   already cleared the screen and published its virtual GOP before the menu
+#   starts; GOP, FAT, ButtonsDxe and SimpleFileSystem are all dispatched before
+#   this point in the APRIORI list.
+diff --git a/Platforms/Xiaomi/onyxPkg/Include/APRIORI.inc b/Platforms/Xiaomi/onyxPkg/Include/APRIORI.inc
+index 2079dfb54e43b724230c4b5fb6073c11a4a4df7a..7409fd87f2de355c291d465d018a3995a3ebbeaf 100644
+--- a/Platforms/Xiaomi/onyxPkg/Include/APRIORI.inc
++++ b/Platforms/Xiaomi/onyxPkg/Include/APRIORI.inc
+@@ -123,5 +123,16 @@
+   INF MdeModulePkg/Universal/Console/ConSplitterDxe/ConSplitterDxe.inf
+   INF MdeModulePkg/Universal/Console/GraphicsConsoleDxe/GraphicsConsoleDxe.inf
+ 
++  #
++  # 0047: publish the payload ramdisk and start UniXNU from the APRIORI walk.
++  # The 2026-11-29 tail-hold record and the 2026-12-31 0054 boot both show
++  # dispatch stops before the DXE.inc-only OnyxPreBootDxe; GraphicsConsoleDxe
++  # clears the scout frame to its light background and nothing starts the app.
++  # Placing both modules here, after the console driver, means GOP, FAT,
++  # ButtonsDxe and the console are all up before the menu is started.
++  #
++  INF UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf
++  INF onyxPkg/Drivers/OnyxPreBootDxe/OnyxPreBootDxe.inf
++
+   INF Binaries/onyx/QcomPkg/Drivers/RscDxe/RscDxe.inf
+ }

@@ -40,14 +40,15 @@ if __name__ == "__main__":
 class KernelPatchSeriesOrderTests(unittest.TestCase):
     board = tomllib.loads((ROOT / "board.toml").read_text(encoding="utf-8"))
 
-    """iOS 27.2 route guards (2026-12-31 pivot from ipados-17.7.11-21H461).
+    """Patch-series guards for the iOS 27.x route (os_profile ipados-27.0.1-24A446).
 
-    The 24A446 profile runs xnu-12377.121.6 (arm64e, 4K hardware pages) via the
-    arm64e arch layer. Its zzz-boot-progress patch is authored against the
-    UNSHIFTED bsd/kern/bsd_init.c, so the 17.7.11-era vendored
-    sheng-platform-power patch must stay OUT of the device series - applying it
-    would shift bsd_init.c and break the 12377 zzz hunks. native-hook-defaults
-    stays for every xnu version built with Xcode 26.2's ld-prime.
+    The xnu-12377.121.6 zzz-boot-progress patch carries
+    `#if defined(XNU_SHENG_PMGR) && XNU_SHENG_PMGR` CONTEXT lines in its
+    bsd/kern/bsd_init.c:778 hunk - the same requirement the 17.7.11 zzz had -
+    so the device series must keep vendoring sheng-platform-power FIRST
+    (XNU_SHENG_PMGR stays undefined; the block compiles to nothing). The
+    native-hook-defaults patch is regenerated per kernel line: the osfmk/conf/files
+    hunk context differs between 10063 (:190) and 12377 (:188, static_if_common).
     """
 
     def test_os_profile_is_the_27x_kernel_line(self):
@@ -61,14 +62,19 @@ class KernelPatchSeriesOrderTests(unittest.TestCase):
             ["arch:patches/xnu/series", "soc:patches/xnu/series",
              "device:patches/xnu/series", "os:patches/xnu/series"])
 
-    def test_sheng_platform_power_is_gone_from_the_device_series(self):
-        entries = [line.strip() for line in (ROOT / "patches/xnu/series").read_text().splitlines()
-                   if line.strip() and not line.startswith("#")]
-        self.assertNotIn("sheng-platform-power.patch", entries,
-                         "the 12377 zzz-boot-progress context is the unshifted "
-                         "bsd_init.c; the vendored sheng patch would break it")
-        self.assertFalse((ROOT / "patches/xnu/sheng-platform-power.patch").exists(),
-                         "the vendored 17.7.11 sheng patch must not linger")
+    def test_series_first_entry_is_the_sheng_patch(self):
+        import hashlib
+        lines = [line.strip() for line in (ROOT / "patches/xnu/series").read_text().splitlines()
+                 if line.strip() and not line.startswith("#")]
+        self.assertEqual(lines[0], "sheng-platform-power.patch",
+                         "the 12377 zzz-boot-progress :778 hunk needs the SHENG block "
+                         "already applied; the device series must lead with it")
+        upstream = ROOT / "../UniXNU/patches/xnu/sheng-platform-power.patch"
+        vendored = ROOT / "patches/xnu/sheng-platform-power.patch"
+        self.assertEqual(
+            hashlib.sha256(vendored.read_bytes()).hexdigest(),
+            hashlib.sha256(upstream.read_bytes()).hexdigest(),
+            "vendored sheng patch drifted from upstream UniXNU/patches/xnu")
 
     def test_native_hook_defaults_patch_is_in_the_series(self):
         # Xcode 26.2 ld-prime rejects weak undefined symbols in -static kernel
@@ -81,9 +87,22 @@ class KernelPatchSeriesOrderTests(unittest.TestCase):
         self.assertIn("osfmk/kern/native_hook_defaults.c", patch)
         self.assertIn("arm64_platform_sleep_hook", patch)
         self.assertIn("__attribute__((weak))", patch)
+        self.assertIn("static_if_common.c", patch,
+                      "the files hunk must carry the xnu-12377 context")
+
+    def test_unixnu_stack_shift_patch_is_in_the_series(self):
+        # AMFI's CoreEntitlements stack check misfires on the 4 KiB kernel
+        # (copyDictionary failed with 14); the prelink binds AMFI's
+        # PAGE_SHIFT_CONST GOT site to _unixnu_kernel_stack_shift (15), which
+        # this patch defines. Recorded in the 24A446 fixture evidence.
+        lines = [line.strip() for line in (ROOT / "patches/xnu/series").read_text().splitlines()
+                 if line.strip() and not line.startswith("#")]
+        self.assertIn("unixnu-stack-shift.patch", lines)
+        patch = (ROOT / "patches/xnu/unixnu-stack-shift.patch").read_text(encoding="utf-8")
+        self.assertIn("unixnu_kernel_stack_shift = 15", patch)
 
     def test_sheng_block_is_compile_time_dead_in_onyx_defconfig(self):
         text = (ROOT / "configs/onyx_defconfig").read_text()
         self.assertNotIn("XNU_SHENG_PMGR", text,
-                         "sheng must stay undefined on onyx: no patch may enable "
-                         "sheng platform code on this board")
+                         "sheng must stay undefined on onyx: the vendored patch exists "
+                         "to satisfy the zzz context, not to enable sheng platform code")

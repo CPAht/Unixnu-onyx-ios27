@@ -1,0 +1,17 @@
+diff --git a/makedefs/MakeInc.def b/makedefs/MakeInc.def
+index 1d38a22..1ce63e7 100644
+--- a/makedefs/MakeInc.def
++++ b/makedefs/MakeInc.def
+@@ -1123,7 +1123,12 @@ LDFLAGS_KERNEL_ONLY_CONFIG_DEBUGARM64 = $(LDFLAGS_KERNEL_ONLY_CONFIG_DEVELOPMENT
+ # (and not the static kernel cache / kcgen)
+ #
+ ifeq ($(XNU_KERNEL_CHAINED_FIXUPS),1)
++# onyx host (2026-12-31): Xcode 26's ld-prime emits LC_DYLD_CHAINED_FIXUPS
++# alongside the split records even with -add_split_seg_info, and the prelink
++# rejects chained imports - drive the link through ld-classic, which writes
++# the split records alone.
+ LDFLAGS_KERNEL_ONLY_SUBARCH_arm64e = \
++	-fuse-ld=$(shell $(XCRUN) -sdk $(SDKROOT) -find ld-classic) \
+ 	-Wl,-add_split_seg_info \
+ 	-Wl,-kernel
+ else

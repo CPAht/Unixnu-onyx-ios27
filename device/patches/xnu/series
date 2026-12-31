@@ -1,14 +1,41 @@
 # Board patch paths, one per line in application order.
 #
-# iOS 27.2 target (2026-12-31 pivot): os_profile ipados-27.0.1-24A446 runs the
-# xnu-12377.121.6 kernel, whose zzz-boot-progress patch (patches/xnu-12377/) is
-# authored against the UNSHIFTED bsd/kern/bsd_init.c, so the vendored
-# sheng-platform-power patch from the 17.7.11 route is REMOVED - applying it
-# here would shift the file and break the 12377 zzz hunks.
+# The device series runs BEFORE the os series (board.toml orders it so) - this
+# holds for BOTH kernel lines the port has built:
+# - xnu-10063.141.1 (the provisional 17.7.11 route) and
+# - xnu-12377.121.6 (the current iOS 27.x route, os_profile ipados-27.0.1-24A446):
+#   verified on the 12377 source - its patches/xnu-12377/zzz-boot-progress.patch
+#   carries `#if defined(XNU_SHENG_PMGR) && XNU_SHENG_PMGR` CONTEXT lines in the
+#   bsd/kern/bsd_init.c:778 hunk, so the SHENG block must already exist when zzz
+#   applies.
 #
-# native-hook-defaults stays: Xcode 26.2's ld-prime (ld-1230.1) rejects weak
-# undefined symbols in -static kernel links regardless of the xnu version, so
-# the hooks ArmCpu probes with weak_import keep their weak default definitions
-# inside the kernel source. Strong provider archives (native display, sheng
-# platform power) simply override them. See the patch header.
+# sheng-platform-power inserts the compile-time-guarded XNU_SHENG_PMGR block
+# after bsd_bufferinit(); it applies unchanged to xnu-12377 (git apply --check
+# on ac9718fb1af6). Vendored byte-identical from
+# UniXNU/patches/xnu/sheng-platform-power.patch
+# (sha256 6e68dbcdac670624f2a9806a61fef42110bfe6586029b3f1a0acb068c3a23ec2);
+# XNU_SHENG_PMGR is undefined in onyx_defconfig, so the block compiles to
+# nothing - it exists to satisfy the zzz context, not to enable sheng.
+sheng-platform-power.patch
+#
+# native-hook-defaults follows: Xcode 26.2's ld-prime (ld-1230.1) rejects weak
+# undefined symbols in -static kernel links, so the hooks ArmCpu probes with
+# weak_import get weak default definitions inside the kernel source itself.
+# Strong provider archives (sheng platform power, native display) simply
+# override them. Regenerated against the xnu-12377 osfmk/conf/files layout
+# (startup.c/static_if_common.c context at :188, differs from 10063's :190).
 native-hook-defaults.patch
+
+# unixnu-stack-shift follows: AMFI's CoreEntitlements DER stack check reads
+# PAGE_SHIFT_CONST from its GOT; on the 4 KiB native kernel the page shift (12)
+# misfires ("copyDictionary failed with 14"). The prelink binds that one GOT
+# site to unixnu_kernel_stack_shift (15, the 32 KiB allocation alignment) - the
+# kernel must define the symbol. Recorded site + evidence:
+# kits/XnuPrelink/fixtures/fileset-24A446-symbols.json.
+unixnu-stack-shift.patch
+
+# arm64e-classic-fixups follows: Xcode 26's ld-prime writes
+# LC_DYLD_CHAINED_FIXUPS even with -add_split_seg_info and the fileset prelink
+# rejects chained imports, so the XNU_KERNEL_CHAINED_FIXUPS=1 link branch
+# drives ld-classic via -fuse-ld for the split records alone.
+arm64e-classic-fixups.patch
