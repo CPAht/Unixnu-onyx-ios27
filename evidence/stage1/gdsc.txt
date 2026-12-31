@@ -1,0 +1,52 @@
+=== /proc/device-tree/soc/qcom,gdsc@af09000 ===
+total 0
+-r--r--r-- 1 root root  8 2026-12-30 22:00 clocks
+-r--r--r-- 1 root root 10 2026-12-30 22:00 compatible
+-r--r--r-- 1 root root 10 2026-12-30 22:00 name
+-r--r--r-- 1 root root  4 2026-12-30 22:00 parent-supply
+-r--r--r-- 1 root root  4 2026-12-30 22:00 phandle
+-r--r--r-- 1 root root  4 2026-12-30 22:00 proxy-supply
+-r--r--r-- 1 root root  0 2026-12-30 22:00 qcom,proxy-consumer-enable
+-r--r--r-- 1 root root  0 2026-12-30 22:00 qcom,retain-regs
+-r--r--r-- 1 root root  0 2026-12-30 22:00 qcom,support-cfg-gdscr
+-r--r--r-- 1 root root  0 2026-12-30 22:00 qcom,support-hw-trigger
+-r--r--r-- 1 root root  8 2026-12-30 22:00 reg
+-r--r--r-- 1 root root 23 2026-12-30 22:00 regulator-name
+-r--r--r-- 1 root root  9 2026-12-30 22:00 status
+clocks: 0000003d00000014
+compatible: 71636f6d2c6764736300
+name: 71636f6d2c6764736300
+parent-supply: 00000047
+phandle: 00000129
+proxy-supply: 00000129
+qcom,proxy-consumer-enable: 
+qcom,retain-regs: 
+qcom,support-cfg-gdscr: 
+qcom,support-hw-trigger: 
+reg: 0af0900000000004
+regulator-name: 646973705f63635f6d6473735f636f72655f6764736300
+status: 64697361626c656400
+=== /proc/device-tree/soc/qcom,gdsc@af0b000 ===
+total 0
+-r--r--r-- 1 root root  8 2026-12-30 22:00 clocks
+-r--r--r-- 1 root root 10 2026-12-30 22:00 compatible
+-r--r--r-- 1 root root 10 2026-12-30 22:00 name
+-r--r--r-- 1 root root  4 2026-12-30 22:00 parent-supply
+-r--r--r-- 1 root root  4 2026-12-30 22:00 phandle
+-r--r--r-- 1 root root  0 2026-12-30 22:00 qcom,retain-regs
+-r--r--r-- 1 root root  0 2026-12-30 22:00 qcom,support-cfg-gdscr
+-r--r--r-- 1 root root  0 2026-12-30 22:00 qcom,support-hw-trigger
+-r--r--r-- 1 root root  8 2026-12-30 22:00 reg
+-r--r--r-- 1 root root 28 2026-12-30 22:00 regulator-name
+-r--r--r-- 1 root root  9 2026-12-30 22:00 status
+clocks: 0000003d00000014
+compatible: 71636f6d2c6764736300
+name: 71636f6d2c6764736300
+parent-supply: 00000047
+phandle: 00000447
+qcom,retain-regs: 
+qcom,support-cfg-gdscr: 
+qcom,support-hw-trigger: 
+reg: 0af0b00000000004
+regulator-name: 646973705f63635f6d6473735f636f72655f696e74325f6764736300
+status: 64697361626c656400

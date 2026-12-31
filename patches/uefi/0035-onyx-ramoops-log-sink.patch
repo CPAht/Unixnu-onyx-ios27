@@ -1,0 +1,208 @@
+# onyx port 0035: ramoops log sink (Stage 1 Step A1b, host-readable readback)
+#
+# Scope: MemoryMapLib (maps the live-FDT ramoops region 0xa3500000/0x400000
+#   uncached), OnyxDisplayScoutDxe.c (mirrors every line it prints into the
+#   ramoops tail at 0xA38F0000 and 0xA38E4000), OnyxDisplayScoutDxe.inf
+#   (PrintLib).
+# Why: the panel cannot carry the reading - the no-boot graphic overwrites
+#   the console and the 180 s hold still ended in the uniform grey frame at the
+#   observer. /dev/pmsg0 is write-only in the Android kernel (no .read), so
+#   the reading must survive in RAM and be read back from the host side.
+# Limits: writes only into reserved ramoops RAM (the region tagged ramoops in
+#   the live FDT, shared with pstore); no block device is touched. Reading back
+#   needs /proc/kcore in Android's root shell.
+diff --git a/Platforms/Xiaomi/onyxPkg/Library/MemoryMapLib/MemoryMapLib.c b/Platforms/Xiaomi/onyxPkg/Library/MemoryMapLib/MemoryMapLib.c
+index 0a55b163cfb27c5553bdaf2034fc25248ba71294..369d8e542535277aef96feb7bd28d287b80d44dd 100644
+--- a/Platforms/Xiaomi/onyxPkg/Library/MemoryMapLib/MemoryMapLib.c
++++ b/Platforms/Xiaomi/onyxPkg/Library/MemoryMapLib/MemoryMapLib.c
+@@ -28,6 +28,10 @@
+   {"Kernel",             0xA8000000, 0x10000000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
+   {"XBL_Ramdump",        0xB8000000, 0x001C0000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+   {"Display_Demura",     0xB81C0000, 0x02C80000, AddMem, MEM_RES, SYS_MEM_CAP, Reserv, WRITE_THROUGH_XN},
++  // ramoops_region in the live FDT: 0xa3500000 / 0x400000 (console 2 MiB +
++  // pmsg 2 MiB). Reserved log RAM shared with Android's pstore; mapped
++  // uncached so the scout's sink writes reach DRAM before a warm reset.
++  {"Ramoops",            0xA3500000, 0x00400000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+   {"DXE_Heap",           0xBAE40000, 0x1D1C0000, AddMem, SYS_MEM, SYS_MEM_CAP, Conv,   WRITE_BACK_XN},
+   {"Display_Reserved",   0xFC800000, 0x02B00000, AddMem, MEM_RES, SYS_MEM_CAP, Reserv, WRITE_THROUGH_XN},
+ 
+
+diff --git a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+index d8c705053e7a55d5d8844adc75948927bd7d9029..9dae362df471e9b2090632f83ae28666af6ffaad 100644
+--- a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
++++ b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+@@ -23,6 +23,10 @@
+     no register access, branch or printed line changes.
+   - No repoint of the menu framebuffer is attempted here; naming a DRAM
+     SRC0_ADDR is a prerequisite for any later GOP work.
++  - 0035 adds a host-readable sink: every line above is mirrored into the
++    tail of ramoops (0xA38F0000, mirror 0xA38E4000), mapped uncached by
++    MemoryMapLib. Android's root shell reads it back from physical memory
++    through /proc/kcore; the panel is no longer part of the measurement.
+ 
+   v2 (patch 0031) proved the safe-read ordering: the DISP_CC GDSCR status
+   registers can be read with the domain collapsed, and every MDSS access is
+@@ -58,13 +62,64 @@
+ **/
+ 
+ #include <Uefi.h>
++#include <Library/BaseLib.h>
+ #include <Library/BaseMemoryLib.h>
+ #include <Library/DebugLib.h>
+ #include <Library/IoLib.h>
++#include <Library/PrintLib.h>
+ #include <Library/UefiBootServicesTableLib.h>
+ #include <Library/UefiDriverEntryPoint.h>
+ 
+ #define ONYX_SCOUT_PREFIX  "ONYX-DISPLAY: "
++
++//
++// Self-readback sink (Stage 1 Step A1b): the panel cannot be relied on for
++// readings - the no-boot graphic overwrites the console and a photograph only
++// ever catches what happened to be on screen. The same lines are therefore
++// also written into the tail of the board's own ramoops region
++// (live FDT: 0xa3500000 / 0x400000, console 2 MiB + pmsg 2 MiB), mapped
++// uncached by MemoryMapLib. After the warm reset Android's root shell reads
++// the physical range back through /proc/kcore, no camera involved.
++//
++#define ONYX_RAMLOG_ADDR      0xA38F0000
++#define ONYX_RAMLOG_MIRROR    0xA38E4000
++
++STATIC CHAR8  mSink[2048];
++STATIC UINTN  mSinkLen;
++
++STATIC
++VOID
++SinkAppend (
++  CONST CHAR8  *Format,
++  ...
++  )
++{
++  VA_LIST  Marker;
++  UINTN    Room;
++
++  if (mSinkLen >= sizeof (mSink)) {
++    return;
++  }
++
++  Room    = sizeof (mSink) - mSinkLen;
++  VA_START (Marker, Format);
++  mSinkLen += AsciiVSPrint (mSink + mSinkLen, Room, Format, Marker);
++  VA_END (Marker);
++  if (mSinkLen > sizeof (mSink)) {
++    mSinkLen = sizeof (mSink);
++  }
++}
++
++STATIC
++VOID
++SinkFlush (
++  VOID
++  )
++{
++  CopyMem ((VOID *)ONYX_RAMLOG_ADDR, mSink, mSinkLen);
++  CopyMem ((VOID *)ONYX_RAMLOG_MIRROR, mSink, mSinkLen);
++  MemoryFence ();
++}
+ 
+ //
+ // MDSS (wrapper + DPU core share one 0x93800-byte block at 0x0AE00000) and
+@@ -132,6 +187,19 @@
+     SrcAddr,
+     ((SrcAddr >= 0x80000000) && (SrcAddr != 0xFFFFFFFF)) ? " <- DRAM" : ""
+     ));
++
++  SinkAppend (
++    "pipe%u %a SRC_SIZE=0x%08x (%ux%u%a) SRC0_ADDR=0x%08x%a\n",
++    Index,
++    Name,
++    SrcSize,
++    Width,
++    Height,
++    ((Width < 1) || (Width > 8192) || (Height < 1) || (Height > 8192))
++      ? " IMPLAUSIBLE" : "",
++    SrcAddr,
++    ((SrcAddr >= 0x80000000) && (SrcAddr != 0xFFFFFFFF)) ? " <- DRAM" : ""
++    );
+ }
+ 
+ EFI_STATUS
+@@ -144,6 +212,8 @@
+   UINT32  CoreGdscr;
+   UINT32  Int2Gdscr;
+   UINTN   Pipe;
++
++  SinkAppend ("ONYX-RAMLOG-1 mdss=0x%08x\n", (UINT32)ONYX_MDSS_BASE);
+ 
+   //
+   // Safe reads first: the Linux clock driver reads GDSCR status with the
+@@ -165,6 +235,18 @@
+     Int2Gdscr,
+     (Int2Gdscr & ONYX_GDSC_POWER_ON) ? 1 : 0
+     ));
++  SinkAppend (
++    "core GDSCR 0x%08x = 0x%08x (POWER_ON=%d)\n",
++    ONYX_CORE_GDSCR,
++    CoreGdscr,
++    (CoreGdscr & ONYX_GDSC_POWER_ON) ? 1 : 0
++    );
++  SinkAppend (
++    "int2 GDSCR 0x%08x = 0x%08x (POWER_ON=%d)\n",
++    ONYX_INT2_GDSCR,
++    Int2Gdscr,
++    (Int2Gdscr & ONYX_GDSC_POWER_ON) ? 1 : 0
++    );
+ 
+   if ((CoreGdscr & ONYX_GDSC_POWER_ON) == 0) {
+     //
+@@ -188,6 +270,11 @@
+       CoreGdscr,
+       (CoreGdscr & ONYX_GDSC_POWER_ON) ? 1 : 0
+       ));
++    SinkAppend (
++      "un-collapse: GDSCR = 0x%08x (POWER_ON=%d)\n",
++      CoreGdscr,
++      (CoreGdscr & ONYX_GDSC_POWER_ON) ? 1 : 0
++      );
+ 
+     if ((CoreGdscr & ONYX_GDSC_POWER_ON) == 0) {
+       //
+@@ -195,6 +282,8 @@
+       // Do not touch MDSS - that is the fault 0030 died of.
+       //
+       DEBUG ((DEBUG_ERROR, ONYX_SCOUT_PREFIX "GDSC held off by rail - MDSS untouched\n"));
++      SinkAppend ("branch=rail-held GDSC held off by rail - MDSS untouched\n");
++      SinkFlush ();
+       gBS->Stall (60 * 1000 * 1000);
+       return EFI_SUCCESS;
+     }
+@@ -205,6 +294,7 @@
+     ONYX_SCOUT_PREFIX "MDSS HW_REV = 0x%08x\n",
+     MmioRead32 (ONYX_MDSS_BASE)
+     ));
++  SinkAppend ("MDSS HW_REV = 0x%08x\n", MmioRead32 (ONYX_MDSS_BASE));
+ 
+   for (Pipe = 0; Pipe < (sizeof (OnyxSsppOffsets) / sizeof (OnyxSsppOffsets[0])); Pipe++) {
+     DumpPipe (
+@@ -215,6 +305,8 @@
+   }
+ 
+   DEBUG ((DEBUG_ERROR, ONYX_SCOUT_PREFIX "scan complete (v4 2-reg)\n"));
++  SinkAppend ("branch=dump scan complete (v4 2-reg)\n");
++  SinkFlush ();
+ 
+   //
+   // 180 s on the dump path, 60 s on the rail-held path: long enough that a
+
+diff --git a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.inf b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.inf
+index 5ff84579681d73cb855c22057273b289aff12623..c73dacd3c16e847bc1f469a3af8931c2d8f6ba70 100644
+--- a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.inf
++++ b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.inf
+@@ -24,6 +24,7 @@
+   BaseMemoryLib
+   DebugLib
+   IoLib
++  PrintLib
+   UefiBootServicesTableLib
+   UefiDriverEntryPoint
+ 

@@ -1,4 +1,22 @@
-# Redmi Turbo 4 Pro (onyx) — iOS 16 / XNU 8796 移植工程记录
+# UniXNU · Redmi Turbo 4 Pro (onyx) — ios27 线（原 onyx-ios16-port）
+
+> **2026-12-31 更名为 `Unixnu-onyx-ios27`**。下面的 iOS 16 / XNU 8796 文档、脚本、补丁
+> （`docs/*-8796.md`、`patches/xnu-8796/`、`profiles/os/ios-16.5.1-20F75/`、`builds/` 等）是前一阶段
+> 的历史记录，原样保留；当前推进的是 **阶段 1 · 显示侦察 → DPU v10 GOP（XNU 12377 线）**：
+> `patches/uefi/0033..0042`、[`docs/STAGE1-DISPLAY-SCOUT.md`](docs/STAGE1-DISPLAY-SCOUT.md)、
+> `evidence/stage1/`。
+
+## 最新进展（2026-12-31，device-verified）
+
+| 项目 | 结果 |
+|---|---|
+| 显示侦察读数 | **已拿到**（0042，64 副本计票解码零误差）。`pipe0 VIG SRC_SIZE=0x0AD40500` → 1280×2772，`SRC0_ADDR=0xFC800000 <- DRAM`；其余 6 条 pipe 全 0；`core GDSCR 0xF822F800 (POWER_ON=1)`、`int2 GDSCR 0x0022F801`、`MDSS HW_REV 0xC0030000` |
+| 结论 | 唯一活跃扫描管道是 pipe0，面板扫描的 framebuffer 物理地址 = **`0xFC800000`**（`Display_Reserved` 起始），1280×2772 |
+| 回读通道 | UEFI 写进 `ramoops` 尾部（`map non-reusable`），Android 侧用 tracefs kprobe 读线性映射地址；字节会随机丢位，0042 用 4 spot × 16 副本 + 逐位计票（阈值 12/64）零误差还原（`scripts/read-phys.py --scan`） |
+| 关键转折 | 派发顺序是先 APRIORI 列表、再 FV 顺序；这块板子在 APRIORI 阶段就停住，所以只列在 `DXE.inc` 的 scout 从未执行（0040 的 0/13 进度标记）。0041 把 scout 加进 `APRIORI.inc`（紧跟 `SimpleFbDxe`，第 48 位）后跑通 |
+| 补丁 | `patches/uefi/0033..0042`（本仓库 2026-12-31 起改用 Firef1yfly 线的 0033 v4 两寄存器 dump；原 `0033-onyx-sspp-source-registers` 已移除） |
+| 下一步 | Step B：DPU v10 GOP DXE，framebuffer 指向 `0xFC800000`，1280×2772；补读 `SRC_FORMAT/SRC_YSTRIDE0/SRC_XY/OUT_SIZE` |
+
 
 把一台 **Redmi Turbo 4 Pro / POCO F7（onyx，高通 SM8735 / 骁龙 8s Gen 4，16GB+1TB，1280×2772）**
 按 [UniXNU](https://github.com/UniXNU/UniXNU) 框架往 **iOS 16.5.1（20F75 / Darwin 22 / XNU 8796）** 上推的工程记录。

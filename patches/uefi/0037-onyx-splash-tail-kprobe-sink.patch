@@ -1,0 +1,128 @@
+# onyx port 0037: sink moves to splash_region tail, read back via kprobe
+#
+# Scope: OnyxDisplayScoutDxe.c only - SinkFlush writes the same lines as plain
+#   bytes to 0xFF200000 (mirror 0xFF280000), the last 1 MiB of the display
+#   splash_region (live FDT 0xfc800000/0x02b00000, "map non-reusable"), and
+#   the sink magic becomes ONYX-RAMLOG-2. 0036's ramoops pmsg record writer is
+#   removed.
+# Why: 0036 booted (device-verified run 2026-12-31 08:51-08:55, 180 s dump
+#   branch) but /sys/fs/pstore was empty; a control test showed even Android's
+#   own /dev/pmsg0 write never appears in pstore after a reboot - the boot
+#   chain resets ramoops every boot. The kernel has no /proc/kcore and no
+#   /dev/mem, but tracefs is mounted rw and KSU root can attach kprobes, whose
+#   fetchargs can read kernel linear-map addresses (PAGE_OFFSET
+#   0xffffff8000000000 + paddr, CONFIG_ARM64_VA_BITS=39). splash_region is
+#   mapped ("map non-reusable") and its tail is zero and untouched at boot.
+# Limits: writes only inside the reserved splash_region; no block device and
+#   no ramoops access remain.
+diff --git a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+index eab45de09040e32602360f6ee06b77027c1f65dd..aa5ae662e5940718f411bcee561eea2205aa96a1 100644
+--- a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
++++ b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+@@ -33,6 +33,13 @@
+     /sys/fs/pstore/pmsg-ramoops-0, so the reading is fetched over adb; the
+     kernel has no /proc/kcore, the panel is no longer part of the
+     measurement.
++  - 0036's premise failed on device: even Android's own /dev/pmsg0 write is
++    not visible in /sys/fs/pstore after a reboot - the boot chain resets the
++    ramoops region every boot. 0037 therefore writes the same text as plain
++    bytes into the tail of splash_region (live FDT: 0xfc800000 / 0x02b00000,
++    mapped non-reusable in the Android linear map) at 0xFF200000 and mirror
++    0xFF280000. Root reads it back through a tracefs kprobe fetcharg on the
++    linear map address (PAGE_OFFSET 0xffffff8000000000 + paddr, VA_BITS 39).
+ 
+   v2 (patch 0031) proved the safe-read ordering: the DISP_CC GDSCR status
+   registers can be read with the domain collapsed, and every MDSS access is
+@@ -79,31 +86,24 @@
+ #define ONYX_SCOUT_PREFIX  "ONYX-DISPLAY: "
+ 
+ //
+-// Self-readback sink (Stage 1 Step A1b, v2 in 0036): the panel cannot be
++// Self-readback sink (Stage 1 Step A1b, v3 in 0037): the panel cannot be
+ // relied on for readings - the no-boot graphic overwrites the console and a
+ // photograph only ever catches what happened to be on screen. The same lines
+-// are therefore written into the board's own ramoops region
+-// (live FDT: 0xa3500000 / 0x400000, console 2 MiB + pmsg 2 MiB), mapped
+-// uncached by MemoryMapLib, in the exact format Android's ramoops driver
+-// understands (Linux 6.6 fs/pstore/ram_core.c, persistent_ram_buffer):
+-//
+-//   struct persistent_ram_buffer { u32 sig; int start; int size; u8 data[]; }
+-//   stored sig = zone sig (0 for pmsg) ^ PERSISTENT_RAM_SIG (0x43474244)
+-//   pmsg zone  = mem_address + console_size = 0xA3500000 + 0x200000
+-//   buffer cap = zone size - sizeof(header) = 0x200000 - 12, ecc disabled
+-//
+-// At the next Android boot ramoops_post_init() finds the valid sig, saves the
+-// bytes into old_log and pstore exposes them as
+-// /sys/fs/pstore/pmsg-ramoops-0 - readable from the host over adb.
+-//
+-#define ONYX_RAMLOG_ADDR      0xA3700000
+-#define ONYX_PMSTORE_SIG      0x43474244
+-
+-typedef struct {
+-  UINT32    Sig;
+-  UINT32    Start;
+-  UINT32    Size;
+-} ONYX_PRZ_HEADER;
++// are written as plain text into the tail of the display splash_region (live
++// FDT: 0xfc800000 / 0x02b00000, "map non-reusable" in the Android linear map),
++// far above the splash/logo buffers:
++//
++//   primary 0xFF200000, mirror 0xFF280000   (region ends at 0xFF2FFFFF)
++//
++// The ramoops route of 0035/0036 measured dead on device: even Android's own
++// /dev/pmsg0 write does not appear in /sys/fs/pstore after a reboot, the boot
++// chain resets that region every boot. Android's kernel has no /proc/kcore and
++// no /dev/mem, but tracefs is mounted rw and root can attach kprobe events, so
++// the host reads this text back through kprobe fetchargs on the linear map
++// address (PAGE_OFFSET 0xffffff8000000000 + paddr, VA_BITS 39).
++//
++#define ONYX_RAMLOG_ADDR      0xFF200000
++#define ONYX_RAMLOG_MIRROR    0xFF280000
+ 
+ STATIC CHAR8  mSink[2048];
+ STATIC UINTN  mSinkLen;
+@@ -137,26 +137,16 @@
+   VOID
+   )
+ {
+-  volatile ONYX_PRZ_HEADER  *Hdr;
+-  volatile UINT8            *Data;
+-  UINTN                     Index;
+-
+-  Hdr  = (volatile ONYX_PRZ_HEADER *)ONYX_RAMLOG_ADDR;
+-  Data = (volatile UINT8 *)(ONYX_RAMLOG_ADDR + sizeof (ONYX_PRZ_HEADER));
+-
+-  //
+-  // Unpublish first so a reset in the middle of a rewrite can never leave a
+-  // record that passes the sig check with a torn body.
+-  //
+-  Hdr->Sig = 0;
+-  MemoryFence ();
++  volatile UINT8  *Primary;
++  volatile UINT8  *Mirror;
++  UINTN           Index;
++
++  Primary = (volatile UINT8 *)ONYX_RAMLOG_ADDR;
++  Mirror  = (volatile UINT8 *)ONYX_RAMLOG_MIRROR;
+   for (Index = 0; Index < mSinkLen; Index++) {
+-    Data[Index] = (UINT8)mSink[Index];
+-  }
+-  Hdr->Start = 0;
+-  Hdr->Size  = (UINT32)mSinkLen;
+-  MemoryFence ();
+-  Hdr->Sig = ONYX_PMSTORE_SIG;
++    Primary[Index] = (UINT8)mSink[Index];
++    Mirror[Index]  = (UINT8)mSink[Index];
++  }
+   MemoryFence ();
+ }
+ 
+@@ -252,7 +242,7 @@
+   UINT32  Int2Gdscr;
+   UINTN   Pipe;
+ 
+-  SinkAppend ("ONYX-RAMLOG-1 mdss=0x%08x\n", (UINT32)ONYX_MDSS_BASE);
++  SinkAppend ("ONYX-RAMLOG-2 mdss=0x%08x\n", (UINT32)ONYX_MDSS_BASE);
+ 
+   //
+   // Safe reads first: the Linux clock driver reads GDSCR status with the

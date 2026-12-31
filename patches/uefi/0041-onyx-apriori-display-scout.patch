@@ -1,0 +1,60 @@
+# onyx port 0041: dispatch the display scout from the APRIORI list
+#
+# Scope: Include/APRIORI.inc adds the scout INF to the APRIORI DXE list
+#   directly after the SimpleFbDxe/DisplayDxe block; the scout's header comment
+#   records why. The module file still enters the volume from Include/DXE.inc,
+#   so the FV file set is unchanged; register reads, branches, sink, markers
+#   and stalls are unchanged.
+# Why: 0040 wrote ONYX-P0040 markers at the top of the scout, BDS fallback and
+#   pre-boot entry points and read back none of them (0/13 markers, 0/4 sink,
+#   with the kprobe reader verified against the ramoops console head). Dispatch
+#   order is the APRIORI list first and the rest of the volume afterwards; on
+#   this board the walk ends inside the APRIORI phase, so a driver listed only
+#   in DXE.inc never executes. Listing the scout in APRIORI right after
+#   SimpleFbDxe runs it in the phase that is known to complete to that point,
+#   after the clock, power and display drivers it reads against.
+# Limits: ordering change only; no register read, write, branch, sink, marker
+#   or stall changes; the DXE.inc list and the FV file set are untouched.
+diff --git a/Platforms/Xiaomi/onyxPkg/Include/APRIORI.inc b/Platforms/Xiaomi/onyxPkg/Include/APRIORI.inc
+index 426a54b1d01601682d6039ed93f5d3eedfaadd4f..2079dfb54e43b724230c4b5fb6073c11a4a4df7a 100644
+--- a/Platforms/Xiaomi/onyxPkg/Include/APRIORI.inc
++++ b/Platforms/Xiaomi/onyxPkg/Include/APRIORI.inc
+@@ -64,6 +64,19 @@
+   INF SiliciumPkg/Drivers/SimpleFbDxe/SimpleFbDxe.inf
+ !endif
+ 
++  #
++  # 0041: the display scout is dispatched from the APRIORI list, directly after
++  # the display driver that publishes GOP. Dispatch order is APRIORI order
++  # first, then the rest of the volume in FV order; 0040 proved the scout's
++  # entry never runs from its FV position (no ONYX-P0040 marker, nor the
++  # fallback's nor the pre-boot driver's), so something in the APRIORI walk
++  # ends the dispatch before the FV walk begins. Placed here it runs after the
++  # clock, power and display drivers it reads against and before any later
++  # module can stop the walk. The module itself is still listed once, in
++  # Include/DXE.inc, which is what puts its file into the volume.
++  #
++  INF onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.inf
++
+   INF Binaries/onyx/QcomPkg/Drivers/PILProxyDxe/PILProxyDxe.inf
+   INF Binaries/onyx/QcomPkg/Drivers/PILDxe/PILDxe.inf
+   INF Binaries/onyx/QcomPkg/Drivers/SPSSDxe/SPSSDxe.inf
+diff --git a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+index 9a8ab2ac99958efc4b3aff07718655e767c8cf2c..9512d5e7c54b4b57ddcf7d58029de85a98a30dfd 100644
+--- a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
++++ b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+@@ -66,6 +66,14 @@
+     top of the entry point - before any MMIO access - and at every later
+     step, and the fallback and pre-boot drivers do the same at their entry
+     points; the readback then names the last module that ran.
++  - 0040 read back nothing: no scout marker, no fallback marker, no pre-boot
++    marker, and no sink. None of the three drivers' entry points executes.
++    Dispatch walks the APRIORI list before the rest of the volume, and on this
++    board the walk ends before the FV-order list is reached, so a driver
++    listed only in DXE.inc is never dispatched. 0041 lists the scout in the
++    APRIORI list directly after SimpleFbDxe (clock, power and display drivers
++    are all up by then, and that position is known to be reached); the
++    driver's file still enters the volume from its DXE.inc position.
+ 
+   v2 (patch 0031) proved the safe-read ordering: the DISP_CC GDSCR status
+   registers can be read with the domain collapsed, and every MDSS access is

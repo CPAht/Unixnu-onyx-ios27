@@ -1,0 +1,31 @@
+=== GPT tools ===
+/system/bin/sgdisk
+=== block devices ===
+total 0
+lrwxrwxrwx 1 root root 15 1970-01-01 08:15 ALIGN_TO_128K_1 -> /dev/block/sdd1
+lrwxrwxrwx 1 root root 15 1970-01-01 08:15 ALIGN_TO_128K_2 -> /dev/block/sdf1
+lrwxrwxrwx 1 root root 16 1970-01-01 08:15 abl_a -> /dev/block/sde10
+lrwxrwxrwx 1 root root 16 1970-01-01 08:15 abl_b -> /dev/block/sde43
+lrwxrwxrwx 1 root root 15 1970-01-01 08:15 aop_a -> /dev/block/sde3
+lrwxrwxrwx 1 root root 16 1970-01-01 08:15 aop_b -> /dev/block/sde36
+lrwxrwxrwx 1 root root 15 1970-01-01 08:15 aop_config_a -> /dev/block/sde4
+lrwxrwxrwx 1 root root 16 1970-01-01 08:15 aop_config_b -> /dev/block/sde37
+lrwxrwxrwx 1 root root 15 1970-01-01 08:15 apdp -> /dev/block/sdb5
+lrwxrwxrwx 1 root root 15 1970-01-01 08:15 apdpb -> /dev/block/sdc5
+lrwxrwxrwx 1 root root 15 1970-01-01 08:15 bk01 -> /dev/block/sda4
+lrwxrwxrwx 1 root root 15 1970-01-01 08:15 bk03 -> /dev/block/sda6
+lrwxrwxrwx 1 root root 15 1970-01-01 08:15 bk04 -> /dev/block/sda7
+lrwxrwxrwx 1 root root 16 1970-01-01 08:15 bk05 -> /dev/block/sda13
+lrwxrwxrwx 1 root root 16 1970-01-01 08:15 bk07 -> /dev/block/sda21
+lrwxrwxrwx 1 root root 15 1970-01-01 08:15 bk51 -> /dev/block/sdf2
+lrwxrwxrwx 1 root root 16 1970-01-01 08:15 blackbox -> /dev/block/sda23
+lrwxrwxrwx 1 root root 15 1970-01-01 08:15 bluetooth_a -> /dev/block/sde9
+lrwxrwxrwx 1 root root 16 1970-01-01 08:15 bluetooth_b -> /dev/block/sde42
+lrwxrwxrwx 1 root root 16 1970-01-01 08:15 boot_a -> /dev/block/sde14
+lrwxrwxrwx 1 root root 16 1970-01-01 08:15 boot_b -> /dev/block/sde47
+lrwxrwxrwx 1 root root 15 1970-01-01 08:15 cdt -> /dev/block/sdd2
+lrwxrwxrwx 1 root root 16 1970-01-01 08:15 charger -> /dev/block/sda22
+lrwxrwxrwx 1 root root 16 1970-01-01 08:15 connsec -> /dev/block/sde72
+=== sgdisk -p sda ===
+sgdisk: invalid option -- p
+sgdisk: invalid option -- p

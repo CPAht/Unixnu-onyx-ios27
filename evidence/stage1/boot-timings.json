@@ -1,0 +1,27 @@
+{
+  "0038": {
+    "log": "reboot bootloader (0, '')\nfastboot up at +10.6s\nfastboot boot -> (0, \"Sending 'boot.img' (36676 KB)                      OKAY [  0.847s]\\nBooting                                            OKAY [  0.171s]\\nFinished. Total time: 1.066s\")\nandroid back at fb+109.6s total+120.2s\n(0, '09:20:22 up 0 min,  0 users,  load average: 2.37, 0.50, 0.16')",
+    "fastboot_to_android_s": 109.6,
+    "total_s": 120.2
+  },
+  "0039": {
+    "log": "reboot bootloader (0, '')\nfastboot up at +10.9s\nfastboot boot -> (0, \"Sending 'boot.img' (36676 KB)                      OKAY [  0.849s]\\nBooting                                            OKAY [  0.172s]\\nFinished. Total time: 1.071s\")\nandroid back at fb+76.8s total+87.7s\n(0, '09:28:52 up 0 min,  0 users,  load average: 2.69, 0.56, 0.18')",
+    "fastboot_to_android_s": 76.8,
+    "total_s": 87.7
+  },
+  "0040": {
+    "log": "reboot bootloader (0, '')\nfastboot up at +10.9s\nfastboot boot -> (0, \"Sending 'boot.img' (36676 KB)                      OKAY [  0.846s]\\nBooting                                            OKAY [  0.171s]\\nFinished. Total time: 1.044s\")\nandroid back at fb+148.1s total+159.1s\n(0, '09:46:46 up 0 min,  0 users,  load average: 2.69, 0.56, 0.18')",
+    "fastboot_to_android_s": 148.1,
+    "total_s": 159.1
+  },
+  "0041": {
+    "log": "reboot bootloader (0, '')\nfastboot up at +10.4s\nfastboot boot -> (0, \"Sending 'boot.img' (36676 KB)                      OKAY [  0.847s]\\nBooting                                            OKAY [  0.173s]\\nFinished. Total time: 1.061s\")\nandroid back at fb+267.0s total+277.4s\n(0, '09:55:36 up 0 min,  0 users,  load average: 2.36, 0.50, 0.16')",
+    "fastboot_to_android_s": 267.0,
+    "total_s": 277.4
+  },
+  "0042": {
+    "log": "reboot bootloader (0, '')\nfastboot up at +10.4s\nfastboot boot -> (0, \"Sending 'boot.img' (36676 KB)                      OKAY [  0.846s]\\nBooting                                            OKAY [  0.171s]\\nFinished. Total time: 1.045s\")\nandroid back at fb+132.4s total+142.9s\n(0, '10:07:32 up 0 min,  0 users,  load average: 3.49, 0.73, 0.24')",
+    "fastboot_to_android_s": 132.4,
+    "total_s": 142.9
+  }
+}

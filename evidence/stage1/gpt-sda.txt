@@ -1,0 +1,45 @@
+Disk /dev/block/sda: 257780736 sectors, 983.4 GiB
+Sector size (logical/physical): 4096/4096 bytes
+Disk identifier (GUID): E08C0D11-7283-B0B7-0081-D8FCB040AE29
+Partition table holds up to 64 entries
+Main partition table begins at sector 2 and ends at sector 3
+First usable sector is 6, last usable sector is 257780728
+Partitions will be aligned on 2-sector boundaries
+Total free space is 5 sectors (20.0 KiB)
+
+Number  Start (sector)    End (sector)  Size       Code  Name
+   1               6               7   8.0 KiB     FFFF  switch
+   2               8              15   32.0 KiB    A02C  ssd
+   3              16              23   32.0 KiB    FFFF  dbg
+   4              24              31   32.0 KiB    FFFF  bk01
+   5              32              63   128.0 KiB   FFFF  secinfo
+   6              64             127   256.0 KiB   FFFF  bk03
+   7             128             255   512.0 KiB   FFFF  bk04
+   8             256             383   512.0 KiB   A02D  keystore
+   9             384             511   512.0 KiB   FFFF  frp
+  10             512             767   1024.0 KiB  FFFF  countrycode_a
+  11             768            1023   1024.0 KiB  FFFF  countrycode_b
+  12            1024            2047   4.0 MiB     A01F  misc
+  13            2048            4095   8.0 MiB     FFFF  bk05
+  14            4096            6143   8.0 MiB     FFFF  logfs
+  15            6144            8191   8.0 MiB     FFFF  ffu
+  16            8192           16383   32.0 MiB    FFFF  mbnconfig
+  17           16384           32767   64.0 MiB    FFFF  metadata
+  18           32768           32769   8.0 KiB     A021  devinfo
+  19           32770           32801   128.0 KiB   FFFF  vbmeta_system_a
+  20           32802           32833   128.0 KiB   FFFF  vbmeta_system_b
+  21           32834           34047   4.7 MiB     FFFF  bk07
+  22           34048           34303   1024.0 KiB  FFFF  charger
+  23           34304           76287   164.0 MiB   FFFF  blackbox
+  24           76288           80383   16.0 MiB    FFFF  oops
+  25           80384          157183   300.0 MiB   A01C  rawdump
+  26          157184          162303   20.0 MiB    FFFF  opconfig
+  27          162304          163327   4.0 MiB     FFFF  mem
+  28          163328          171519   32.0 MiB    FFFF  mtdblk
+  29          171520          204287   128.0 MiB   A039  rescue
+  30          204288          209407   20.0 MiB    FFFF  vm-bootsys_a
+  31          209408          214527   20.0 MiB    FFFF  vm-bootsys_b
+  32          214528          241151   104.0 MiB   FFFF  vm-persist
+  33          241152         3124735   11.0 GiB    FFFF  super
+  34         3124736       190671866   715.4 GiB   A03A  userdata
+  35       190671872       257780728   256.0 GiB   AF0A  ios

@@ -1,0 +1,88 @@
+Disk /dev/block/sde: 504832 sectors, 1.9 GiB
+Sector size (logical/physical): 4096/4096 bytes
+Disk identifier (GUID): C797DECC-CC7C-37BE-21C7-0A19A6CDEF27
+Partition table holds up to 96 entries
+Main partition table begins at sector 2 and ends at sector 4
+First usable sector is 6, last usable sector is 504824
+Partitions will be aligned on 2-sector boundaries
+Total free space is 4141 sectors (16.2 MiB)
+
+Number  Start (sector)    End (sector)  Size       Code  Name
+   1               6            1285   5.0 MiB     FFFF  uefi_a
+   2            1286            1413   512.0 KiB   FFFF  idmanager_a
+   3            1414            1541   512.0 KiB   FFFF  aop_a
+   4            1542            1669   512.0 KiB   FFFF  aop_config_a
+   5            1670            2949   5.0 MiB     FFFF  tz_a
+   6            2950            4997   8.0 MiB     FFFF  hyp_a
+   7            4998           56709   202.0 MiB   FFFF  modem_a
+   8           56710          119685   246.0 MiB   FFFF  modemfirmware_a
+   9          119686          121733   8.0 MiB     FFFF  bluetooth_a
+  10          121734          123781   8.0 MiB     FFFF  abl_a
+  11          123782          140165   64.0 MiB    FFFF  dsp_a
+  12          140166          140293   512.0 KiB   FFFF  keymaster_a
+  13          140294          140325   128.0 KiB   FFFF  spuservice_a
+  14          140326          164901   96.0 MiB    FFFF  boot_a
+  15          164902          164965   256.0 KiB   FFFF  devcfg_a
+  16          164966          164997   128.0 KiB   FFFF  qupfw_a
+  17          164998          165029   128.0 KiB   FFFF  vbmeta_a
+  18          165030          171173   24.0 MiB    FFFF  dtbo_a
+  19          171174          171685   2.0 MiB     FFFF  uefisecapp_a
+  20          171686          183973   48.0 MiB    FFFF  imagefv_a
+  21          183974          184037   256.0 KiB   FFFF  shrm_a
+  22          184038          184293   1024.0 KiB  FFFF  cpucp_a
+  23          184294          184325   128.0 KiB   FFFF  featenabler_a
+  24          184326          208901   96.0 MiB    FFFF  vendor_boot_a
+  25          208902          216581   30.0 MiB    FFFF  qmcs
+  26          216582          216645   256.0 KiB   FFFF  qweslicstore_a
+  27          216646          242245   100.0 MiB   FFFF  recovery_a
+  28          242246          242757   2.0 MiB     FFFF  xbl_ramdump_a
+  29          242758          244805   8.0 MiB     FFFF  init_boot_a
+  30          244806          244821   64.0 KiB    FFFF  cpucp_dtb_a
+  31          244822          245077   1024.0 KiB  FFFF  pvmfw_a
+  32          245078          245205   512.0 KiB   FFFF  soccp_debug_a
+  33          245206          245211   24.0 KiB    FFFF  soccp_dcd_a
+  34          245212          246491   5.0 MiB     A015  uefi_b
+  35          246492          246619   512.0 KiB   FFFF  idmanager_b
+  36          246620          246747   512.0 KiB   FFFF  aop_b
+  37          246748          246875   512.0 KiB   FFFF  aop_config_b
+  38          246876          248155   5.0 MiB     A016  tz_b
+  39          248156          250203   8.0 MiB     A017  hyp_b
+  40          250204          301915   202.0 MiB   0700  modem_b
+  41          301916          364891   246.0 MiB   FFFF  modemfirmware_b
+  42          364892          366939   8.0 MiB     FFFF  bluetooth_b
+  43          366940          368987   8.0 MiB     FFFF  abl_b
+  44          368988          385371   64.0 MiB    FFFF  dsp_b
+  45          385372          385499   512.0 KiB   FFFF  keymaster_b
+  46          385500          385531   128.0 KiB   FFFF  spuservice_b
+  47          385532          410107   96.0 MiB    A036  boot_b
+  48          410108          410171   256.0 KiB   FFFF  devcfg_b
+  49          410172          410203   128.0 KiB   FFFF  qupfw_b
+  50          410204          410235   128.0 KiB   FFFF  vbmeta_b
+  51          410236          416379   24.0 MiB    FFFF  dtbo_b
+  52          416380          416891   2.0 MiB     FFFF  uefisecapp_b
+  53          416892          429179   48.0 MiB    FFFF  imagefv_b
+  54          429180          429243   256.0 KiB   FFFF  shrm_b
+  55          429244          429499   1024.0 KiB  FFFF  cpucp_b
+  56          429500          429531   128.0 KiB   FFFF  featenabler_b
+  57          429532          454107   96.0 MiB    FFFF  vendor_boot_b
+  58          454108          454171   256.0 KiB   FFFF  qweslicstore_b
+  59          454172          479771   100.0 MiB   FFFF  recovery_b
+  60          479772          480283   2.0 MiB     FFFF  xbl_ramdump_b
+  61          480284          482331   8.0 MiB     FFFF  init_boot_b
+  62          482332          482347   64.0 KiB    FFFF  cpucp_dtb_b
+  63          482348          482603   1024.0 KiB  FFFF  pvmfw_b
+  64          482604          482731   512.0 KiB   FFFF  soccp_debug_b
+  65          482732          482737   24.0 KiB    FFFF  soccp_dcd_b
+  66          482738          482993   1024.0 KiB  FFFF  toolsfv
+  67          482994          487089   16.0 MiB    FFFF  gsort
+  68          487090          487121   128.0 KiB   FFFF  storsec
+  69          487122          487249   512.0 KiB   FFFF  uefivarstore
+  70          487250          487257   32.0 KiB    FFFF  secdata
+  71          487258          492377   20.0 MiB    FFFF  mdcompress
+  72          492378          492409   128.0 KiB   FFFF  connsec
+  73          492410          492441   128.0 KiB   FFFF  tzsc
+  74          492442          500633   32.0 MiB    FFFF  spunvm
+  75          500634          500649   64.0 KiB    FFFF  xbl_sc_test_mode
+  76          500650          500681   128.0 KiB   FFFF  xbl_sc_logs
+  77          500682          500683   8.0 KiB     FFFF  dpm
+  78          500684          504824   16.2 MiB    FFFF  last_parti

@@ -62,15 +62,24 @@ DPU 寄存器偏移不在 device tree 里，任何设备文件都不会写它。
 `SRC0_ADDR` 只在落在 DRAM 区间（`>= 0x80000000` 且非 `0xFFFFFFFF`）时才标 `<- DRAM`。
 基址或偏移错了，读到的是 `0` 或 `0xFFFFFFFF`，日志会明说，而不是给四个安静的零。
 
-## 三、还没被任何东西覆盖的三件事
+## 三、2026-12-31 实测补记（已从硬件读回）
 
-1. **这些值一次都没从硬件上读回来过**。面板通道从来没有把任何 scout 输出送到观察者手里
-   （`docs/bringup/` 里的 ladder 记录：离开 fastboot `+10.954 s`，130.308 s 内没有返回，
-   107 个采样点，没有一行日志被看到）。所以上表是"设备声明 + 上游寄存器表"，不是"读回来的值"。
-2. **SM8735 的 pipe 块比经典布局大**（`0x344`）。头 `0x34` 字节沿用经典布局是个假设；`qcom,sde-sspp-csc-off
-   = 0x1A00`、`qcom,sde-sspp-qseed-off = 0xA00` 说明这个块确实被扩展过。这个假设由 `SRC_SIZE` 解码在运行时检验。
-3. **`0x0AE00000` 那一读的语义**：0031 把基址的 32 位字当 `MDSS HW_REV` 打出来，但主线的 DPU 驱动并不在那个
-   偏移读版本寄存器（它从 catalog 拿）。这一行只是"读得通"的旁证，不能当版本号用。
+下面三条是 2026-12-23 写作时的「尚未覆盖」；2026-12-31 的 0041/0042 真机尝试已经把读数
+带出来了，原文保留作历史，结论以本节的读数为准（详见 [STAGE1-DISPLAY-SCOUT.md](STAGE1-DISPLAY-SCOUT.md)）：
+
+1. **这些值已经从硬件上读回来了**。scout 通过 ramoops 尾部的回读通道（kprobe 线性映射读）
+   把 14 行 dump 送到 Android 侧：`core GDSCR 0x0AF09000 = 0xF822F800 (POWER_ON=1)`、
+   `int2 GDSCR 0x0AF0B000 = 0x0022F801 (POWER_ON=0)`、`MDSS HW_REV = 0xC0030000`、
+   `pipe0 VIG SRC_SIZE=0x0AD40500 (1280x2772) SRC0_ADDR=0xFC800000 <- DRAM`，
+   pipe1 VIG 与 pipe2..6 DMA 全 0。**唯一活跃扫描管道是 pipe0，framebuffer 物理地址
+   `0xFC800000`（`Display_Reserved` 起始），1280×2772**。
+2. SM8735 pipe 块 `0x344` 的头 `0x34` 沿用经典布局的假设**通过检验**：`SRC_SIZE` 解出的
+   1280×2772 与面板 DT 一致，`SRC0_ADDR` 落在 `Display_Reserved` 里。
+3. `0x0AE00000` 读到的 `0xC0030000` 仍只作「基址读得通」的旁证，不当版本号用。
+
+补丁编号的沿革：本仓库 2026-12-31 起改用 `Firef1yfly/UniXNU-onyx` 线的 0033（v4，只打
+`SRC_SIZE`/`SRC0_ADDR` 两寄存器）；原先的 `0033-onyx-sspp-source-registers`（8 寄存器版）
+已从序列中移除，上文提到它的段落（第二节表、SELFCHECK、PORT-PLAN、PRELINK-8796）均为历史记录。
 
 ## 四、复算
 
@@ -92,6 +101,7 @@ dpu_hw_sspp.c says 0x14`；把 facts 文件的 pipe 列表改成四个 → `FAIL
 
 ## 五、下一步
 
-一次能把 63 行送出来的读数。三条路都能试，代价从低到高：把 stall 拉长；把每行的字串压短（只打
-`SRC0_ADDR` 与 `SRC_SIZE` 两行 × 7 pipe）；或走项目唯一可靠的日志通道——把寄存器值写进一块 raw 分区，
-Android 侧 `dd` 取回。**在拿到一个物理取图地址之前，不要把菜单 framebuffer 指过去。**
+读数已拿到（见第三节）。下一步是 Step B：DPU v10 的 `EFI_GRAPHICS_OUTPUT_PROTOCOL` DXE，
+framebuffer 指向 `0xFC800000`、模式 1280×2772；还需要补读 `SSPP_SRC_FORMAT 0x30`、
+`SSPP_SRC_YSTRIDE0 0x24`、`SSPP_SRC_XY 0x08`、`OUT_SIZE 0x0C` 来确定像素格式与 stride。
+**在拿到物理取图地址（已完成）之前不 repoint framebuffer 的规则仍然保留在记录里。**

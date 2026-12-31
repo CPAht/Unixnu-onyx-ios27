@@ -1,0 +1,140 @@
+# onyx port 0033: minimal readable SSPP dump (Stage 1 Step A1)
+#
+# Scope: OnyxDisplayScoutDxe.c only.
+# Why: 0032's 7x16 = 112 register lines never reached an observer. This
+#   revision prints only SSPP_SRC_SIZE (0x00) and SSPP_SRC0_ADDR (0x14) per
+#   pipe (14 lines), decodes width x height, flags IMPLAUSIBLE and <- DRAM,
+#   and extends the dump stall to 40 s so a panel photograph can capture it.
+#   Live 2026-12-30 FDT evidence (OS4.0.4.0.XOLCNXM) also corrects 0031/0032's
+#   panel assumption: o10u video mode, not the older cmd-mode dtbo.
+# Limits: no framebuffer repoint, no GOP, no XNU changes. A DRAM SRC0_ADDR is
+#   a prerequisite before any later GOP work, per the Stage 1 gate.
+diff --git a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+index 01d880b6d4d486f7a007d45b90b2565a576891f0..ace54595316c3a345dba0587040edbfea2533e2d 100644
+--- a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
++++ b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+@@ -1,9 +1,21 @@
+ /** @file
+-  onyx display scout v3: un-collapse the display GDSC when it is off, then
+-  dump the SSPP source registers of the real DPU layout.
++  onyx display scout v4: minimal, readable SSPP source-address dump.
+ 
+   Copyright (c) 2026, UniXNU contributors. All rights reserved.
+   SPDX-License-Identifier: BSD-2-Clause-Patent
++
++  2026-12-30 device evidence (Android 17 / OS4.0.4.0.XOLCNXM, live FDT):
++  - panel = qcom,mdss_dsi_o10u_42_02_0a_dsc_vid, 1280x2772 @120Hz,
++    DSC 10bpc/8bpp, VIDEO mode (not the older cmd-mode dtbo that 0031/0032
++    reasoned about); msm_drm.dsi_display0 selects it in /proc/cmdline.
++  - qcom,mdss_mdp@ae00000/reg = 0x0ae00000/0x93800, seven non-uniform
++    SSPP offsets 0x5000 0x7000 0x25000 0x27000 0x29000 0x2b000 0x2d000,
++    DISP_CC GDSCs at 0x0af09000 / 0x0af0b000 (status = disabled in live FDT).
++  - v3's 7x16 = 112 register lines never reached an observer. v4 reduces the
++    dump to two decisive registers per pipe (SRC_SIZE and SRC0_ADDR, 14 lines)
++    and extends the stall to 40 s so a panel photograph can capture every line.
++  - No repoint of the menu framebuffer is attempted here; naming a DRAM
++    SRC0_ADDR is a prerequisite for any later GOP work.
+ 
+   v2 (patch 0031) proved the safe-read ordering: the DISP_CC GDSCR status
+   registers can be read with the domain collapsed, and every MDSS access is
+@@ -73,27 +85,46 @@
+ STATIC CONST UINT32  OnyxSsppOffsets[7] = {
+   0x5000, 0x7000, 0x25000, 0x27000, 0x29000, 0x2B000, 0x2D000
+ };
+-#define ONYX_SSPP_WINDOW  0x40
++//
++// Only the two registers that decide the next step:
++// Linux drivers/gpu/drm/msm/disp/dpu1/dpu_hw_sspp.c
++//   SSPP_SRC_SIZE   = 0x00  (width [15:0], height [31:16])
++//   SSPP_SRC0_ADDR  = 0x14  (plane 0 physical scanout address)
++//
++#define ONYX_SSPP_SRC_SIZE    0x00
++#define ONYX_SSPP_SRC0_ADDR   0x14
+ 
+ STATIC
+ VOID
+-PrintWindow (
++DumpPipe (
+   IN CONST CHAR8  *Name,
+-  IN UINTN         Base,
+-  IN UINTN         EndOffset
++  IN UINT32        Index,
++  IN UINTN         Base
+   )
+ {
+-  UINTN  Offset;
+-
+-  for (Offset = 0; (Offset + 4) <= EndOffset; Offset += 4) {
+-    DEBUG ((
+-      DEBUG_ERROR,
+-      ONYX_SCOUT_PREFIX "%a+%03x = 0x%08x\n",
+-      Name,
+-      Offset,
+-      MmioRead32 (Base + Offset)
+-      ));
+-  }
++  UINT32  SrcSize;
++  UINT32  SrcAddr;
++  UINT32  Width;
++  UINT32  Height;
++
++  SrcSize = MmioRead32 (Base + ONYX_SSPP_SRC_SIZE);
++  SrcAddr = MmioRead32 (Base + ONYX_SSPP_SRC0_ADDR);
++  Width   = SrcSize & 0xFFFF;
++  Height  = (SrcSize >> 16) & 0xFFFF;
++
++  DEBUG ((
++    DEBUG_ERROR,
++    ONYX_SCOUT_PREFIX "pipe%u %a SRC_SIZE=0x%08x (%ux%u%a) SRC0_ADDR=0x%08x%a\n",
++    Index,
++    Name,
++    SrcSize,
++    Width,
++    Height,
++    ((Width < 1) || (Width > 8192) || (Height < 1) || (Height > 8192))
++      ? " IMPLAUSIBLE" : "",
++    SrcAddr,
++    ((SrcAddr >= 0x80000000) && (SrcAddr != 0xFFFFFFFF)) ? " <- DRAM" : ""
++    ));
+ }
+ 
+ EFI_STATUS
+@@ -157,7 +188,7 @@
+       // Do not touch MDSS - that is the fault 0030 died of.
+       //
+       DEBUG ((DEBUG_ERROR, ONYX_SCOUT_PREFIX "GDSC held off by rail - MDSS untouched\n"));
+-      gBS->Stall (8 * 1000 * 1000);
++      gBS->Stall (12 * 1000 * 1000);
+       return EFI_SUCCESS;
+     }
+   }
+@@ -169,19 +200,19 @@
+     ));
+ 
+   for (Pipe = 0; Pipe < (sizeof (OnyxSsppOffsets) / sizeof (OnyxSsppOffsets[0])); Pipe++) {
+-    PrintWindow (
++    DumpPipe (
+       (Pipe < 2) ? "VIG" : "DMA",
+-      ONYX_MDSS_BASE + OnyxSsppOffsets[Pipe],
+-      ONYX_SSPP_WINDOW
++      Pipe,
++      ONYX_MDSS_BASE + OnyxSsppOffsets[Pipe]
+       );
+   }
+ 
+-  DEBUG ((DEBUG_ERROR, ONYX_SCOUT_PREFIX "scan complete\n"));
+-
+-  //
+-  // Length codes the branch into the away-from-fastboot seconds when the
+-  // panel shows nothing.
+-  //
+-  gBS->Stall (20 * 1000 * 1000);
++  DEBUG ((DEBUG_ERROR, ONYX_SCOUT_PREFIX "scan complete (v4 2-reg)\n"));
++
++  //
++  // 40 s on the dump path, 12 s on the rail-held path: keeps the panel
++  // readable long enough for a photograph of all 14 pipe lines.
++  //
++  gBS->Stall (40 * 1000 * 1000);
+   return EFI_SUCCESS;
+ }

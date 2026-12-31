@@ -1,0 +1,125 @@
+{
+  "record": "stage1-display-scout-reading-0042",
+  "date": "2026-12-31",
+  "device": {
+    "model": "Redmi Turbo 4 Pro (onyx)",
+    "soc": "SM8735",
+    "android": "17 / OS4.0.4.0.XOLCNXM",
+    "kernel": "6.6.118-android15",
+    "panel": "o10u_42_02_0a_dsc_vid 1280x2772@120 DSC video mode"
+  },
+  "status": "device-verified",
+  "method": {
+    "boot": "fastboot boot (RAM only); no partition written",
+    "readback": "Android side tracefs kprobe fetchargs on the kernel linear map: VA = PAGE_OFFSET + (paddr - PHYS_OFFSET)",
+    "region": "ramoops 0xA3500000/0x400000 ('map non-reusable'): console zone tail + pmsg zone tail",
+    "layout": {
+      "spots": [
+        "0xA3680000 console+1m5",
+        "0xA36F0000 console+1m9",
+        "0xA3880000 pmsg+1m5",
+        "0xA38F0000 pmsg+1m9"
+      ],
+      "copies_per_spot": 16,
+      "copy_stride": 2048,
+      "tag": "ONYX-RAMLOG-6 seg=N addr=0x........ len=N"
+    },
+    "channel_defect": "stored bytes lose set bits between the UEFI write and the Android read: written 1-bit reads back 1 in ~59% of copies, written 0-bit reads back 1 in <1%; independent per copy",
+    "decode": "per-bit count across 4 spots x 16 copies = 64 copies; bit=1 when count >= 12; histogram gap between 4 and 12 in the payload region"
+  },
+  "artifacts": {
+    "patches": "patches/uefi/0033..0042 (this repo)",
+    "fd_sha256": "acdd4b0dc442f7bdb56bd3ebcd96cb09ff56900443b758747f5e80454204af08",
+    "image": "artifacts/stage1/onyx-0042-sink16.img",
+    "image_sha256": "47a1dc0d52c82c82c682a9bb3926cc88ab164a80ac64b6e618a21facb5e76c5c",
+    "dtb_sha256": "ad98c85c968d5c00663778168bc3b672681f0b9977a3ade20deb46520d639146",
+    "boot": {
+      "fastboot_to_android_s": 132.4
+    }
+  },
+  "reading": {
+    "mdss": "0x0AE00000",
+    "core_gdscr": {
+      "addr": "0x0AF09000",
+      "value": "0xF822F800",
+      "power_on": 1
+    },
+    "int2_gdscr": {
+      "addr": "0x0AF0B000",
+      "value": "0x0022F801",
+      "power_on": 0
+    },
+    "mdss_hw_rev": "0xC0030000",
+    "pipes": [
+      {
+        "pipe": 0,
+        "type": "VIG",
+        "src_size": "0x0AD40500",
+        "width": 1280,
+        "height": 2772,
+        "src0_addr": "0xFC800000",
+        "dram": true
+      },
+      {
+        "pipe": 1,
+        "type": "VIG",
+        "src_size": "0x00000000",
+        "src0_addr": "0x00000000",
+        "dram": false
+      },
+      {
+        "pipe": 2,
+        "type": "DMA",
+        "src_size": "0x00000000",
+        "src0_addr": "0x00000000",
+        "dram": false
+      },
+      {
+        "pipe": 3,
+        "type": "DMA",
+        "src_size": "0x00000000",
+        "src0_addr": "0x00000000",
+        "dram": false
+      },
+      {
+        "pipe": 4,
+        "type": "DMA",
+        "src_size": "0x00000000",
+        "src0_addr": "0x00000000",
+        "dram": false
+      },
+      {
+        "pipe": 5,
+        "type": "DMA",
+        "src_size": "0x00000000",
+        "src0_addr": "0x00000000",
+        "dram": false
+      },
+      {
+        "pipe": 6,
+        "type": "DMA",
+        "src_size": "0x00000000",
+        "src0_addr": "0x00000000",
+        "dram": false
+      }
+    ],
+    "branch": "dump scan complete (v4 2-reg)"
+  },
+  "interpretation": [
+    "only pipe0 (VIG) is configured; it scans a 1280x2772 source at physical 0xFC800000 = start of Display_Reserved",
+    "the display core GDSC reports POWER_ON=1 at scout time; int2 GDSC is collapsed (POWER_ON=0)",
+    "the GOP / menu framebuffer target is 0xFC800000 with 1280x2772",
+    "MDSS HW_REV reads 0xC0030000; report as a 'bus reachable' word, not a decoded version"
+  ],
+  "limits": [
+    "the ramoops tail bytes are corrupted in place before the Android read; the decoding relies on 64 redundant copies and was verified against the known line templates",
+    "one boot only; repeatability (3 cold boots) has not been run for 0042",
+    "the camera/photo channel was also observed on 0041 (console showed the dump lines)"
+  ],
+  "evidence": [
+    "evidence/stage1/ramlog-0042.txt",
+    "evidence/stage1/boot-timings.json",
+    "evidence/stage1/firmware-acceptance-0042.json",
+    "evidence/stage1/fdt.dtb"
+  ]
+}

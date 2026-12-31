@@ -1,0 +1,117 @@
+# onyx port 0039: sink moves to the unused tail of the ramoops zones
+#
+# Scope: OnyxDisplayScoutDxe.c only - mSinkSpots now lists four addresses in
+#   the tail of the two Linux ramoops zones: 0xA3680000 / 0xA36F0000 in the
+#   console zone (0xA3500000/2 MiB) and 0xA3880000 / 0xA38F0000 in the pmsg
+#   zone (0xA3700000/2 MiB), at 1.5 MiB and 1.9 MiB into each zone. Sink
+#   magic becomes ONYX-RAMLOG-4; the tagged multi-spot flush and 1500-byte
+#   payload cap are kept. Registers read, branch logic and stalls unchanged.
+# Why: 0038's 22-spot scan read zeros everywhere except splash/ramoops, but
+#   dmesg marks the zero spots "nomap": the kernel removes those windows from
+#   its linear map, so a kprobe fetch of them faults back as zero no matter
+#   what is stored (0x80000000 gunyah_hyp and 0xD8000000 tz_merged also read
+#   zero). The "map non-reusable" windows are ramoops, splash_region and
+#   mem_dump; splash is live display memory (0037's write was overwritten),
+#   mem_dump receives the sepolicy load log, and only ramoops has a tail the
+#   kernel neither clears nor reaches: the console zone holds ~312 KiB of
+#   dmesg after boot while its tail reads back as stale bytes from earlier
+#   boots. 0036 failed because it wrote the pmsg zone head, which Linux
+#   re-initialises every boot - not because the region is reset.
+# Limits: writes only into the ramoops tail regions beyond any log length
+#   (1.5 MiB and 1.9 MiB into each 2 MiB zone); no block device is touched.
+diff --git a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+index 98a958280d4c101f42fa307b8798d59cde65fd0b..b26801bd215a2eef055d07a52e1786977f698793 100644
+--- a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
++++ b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+@@ -48,6 +48,16 @@
+     one boot to the base of every plausible non-reusable reserved-memory
+     window (22 spots, see mSinkSpots), each preceded by an
+     "ONYX-RAMLOG-3 seg=N addr=... len=..." tag, and Android scans all of them.
++    0038's scan read zeros at almost every spot, but that was the reader, not
++    the writer: dmesg marks exactly those regions "nomap", so the kernel
++    removed them from the linear map and a kprobe fetch of them faults back as
++    zero (0x80000000 gunyah_hyp and 0xD8000000 tz_merged read back zero too).
++    The "map non-reusable" spots are ramoops, splash_region and mem_dump, and
++    only ramoops is not rewritten: its console zone holds 312 KiB of dmesg at
++    boot while its tail reads back as stale bytes from earlier boots, so the
++    kernel neither clears nor reaches the tail. 0039 puts the sink in the
++    unused tail of both ramoops zones (console and pmsg), which is linear
++    mapped ("map non-reusable") and read back with kprobe.
+ 
+   v2 (patch 0031) proved the safe-read ordering: the DISP_CC GDSCR status
+   registers can be read with the domain collapsed, and every MDSS access is
+@@ -94,21 +104,28 @@
+ #define ONYX_SCOUT_PREFIX  "ONYX-DISPLAY: "
+ 
+ //
+-// Self-readback sink (Stage 1 Step A1b, v4 in 0038): the panel cannot be
++// Self-readback sink (Stage 1 Step A1b, v5 in 0039): the panel cannot be
+ // relied on for readings - the no-boot graphic overwrites the console and a
+ // photograph only ever catches what happened to be on screen. The same lines
+-// are written as plain text, in one boot, to the base of every plausible
+-// non-reusable reserved-memory window of the live FDT; each copy is preceded
+-// by an "ONYX-RAMLOG-3 seg=N addr=0x........ len=..." tag. Android has no
+-// /proc/kcore and no /dev/mem, but tracefs is mounted rw and root can attach
+-// kprobe events, so the host scans every spot through kprobe fetchargs on the
+-// linear map address (PAGE_OFFSET + (paddr - PHYS_OFFSET), VA_BITS 39).
+-//
+-// 0037's single bet (splash tail 0xFF200000 + mirror 0xFF280000) read back as
+-// boot-chain residue, so survival is now measured instead of assumed. The
+-// ramoops spot is kept only as a control: the boot chain resets it every boot.
+-//
+-#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-3"
++// are written as plain text into the unused tail of both Linux ramoops zones:
++//
++//   console zone 0xA3500000 / 2 MiB  -> 0xA3680000 (1.5 MiB) and 0xA36F0000 (1.9 MiB)
++//   pmsg zone    0xA3700000 / 2 MiB  -> 0xA3880000 (1.5 MiB) and 0xA38F0000 (1.9 MiB)
++//
++// ramoops (0xa3500000 / 0x400000, "map non-reusable") is linear mapped in
++// Android, so tracefs kprobe fetchargs read it at PAGE_OFFSET + (paddr -
++// PHYS_OFFSET) (VA_BITS 39). The zones' heads are rewritten by Linux every
++// boot (fresh sig/start/size, dmesg in the console zone, pmsg records in the
++// pmsg zone); the tails beyond the log length are neither cleared nor
++// written - after a boot the console tail still holds stale bytes from
++// earlier boots, and dmesg sits at ~312 KiB, far below 1.5 MiB.
++//
++// Why not 0037/0038's spots: splash_region is live display memory (the
++// scanner/framebuffers overwrite it), and every other reserved-memory window
++// of the FDT is "nomap" - unmapped in the kernel linear map, so kprobe reads
++// of it fault back as zero regardless of what is stored there.
++//
++#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-4"
+ #define ONYX_SINK_PAYLOAD_MAX   1500
+ 
+ typedef struct {
+@@ -117,28 +134,10 @@
+ } ONYX_SINK_SPOT;
+ 
+ STATIC CONST ONYX_SINK_SPOT  mSinkSpots[] = {
+-  { 0xFC808000, "splash+32k" },
+-  { 0xFD000000, "splash+8m" },
+-  { 0xFE000000, "splash+24m" },
+-  { 0xFF000000, "splash+40m" },
+-  { 0xFF200000, "splash+42m" },
+-  { 0xFF280000, "splash+42m5" },
+-  { 0xFF2FF000, "splash+tail" },
+-  { 0xB8000000, "xbl-ramdump" },
+-  { 0xB81A0000, "xbl-ramdump+1m5" },
+-  { 0x81CA0000, "tme-crash-dump" },
+-  { 0x81CE0000, "tme-log" },
+-  { 0x81CE4000, "uefi-log" },
+-  { 0x81CF4000, "chipinfo" },
+-  { 0x81A00000, "xbl-dtlog" },
+-  { 0x82200000, "cpucp-scandump" },
+-  { 0x823A0000, "soccp-sdi" },
+-  { 0x823E0000, "pmic-minii-dump" },
+-  { 0xFF800000, "llcc-lpi" },
+-  { 0xFFD00000, "llcc-lpi+5m" },
+-  { 0x84A00000, "dsm-partition-1" },
+-  { 0xFB400000, "shm" },
+-  { 0xA3500000, "ramoops" }
++  { 0xA3680000, "console+1m5" },
++  { 0xA36F0000, "console+1m9" },
++  { 0xA3880000, "pmsg+1m5" },
++  { 0xA38F0000, "pmsg+1m9" }
+ };
+ 
+ STATIC CHAR8  mSink[2048];

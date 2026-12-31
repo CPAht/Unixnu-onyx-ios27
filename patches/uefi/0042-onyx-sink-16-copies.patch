@@ -1,0 +1,126 @@
+# onyx port 0042: sixteen sink copies per spot and a 2 s hold window
+#
+# Scope: OnyxDisplayScoutDxe.c only - sink magic becomes ONYX-RAMLOG-6; each
+#   spot stores ONYX_SINK_COPIES (16) copies of tag+payload at stride
+#   ONYX_SINK_COPY_STRIDE (2048) bytes; the hold stall drops from 180 s / 60 s
+#   to 2 s on the dump and rail-held paths; the DEBUG line gains copies=16.
+#   Register reads, branch logic, markers and spot addresses are unchanged.
+# Why: 0041 ran on device and the four single copies read back with ~45% of
+#   set bits lost (64/48/67/50% kept, independent per copy), so the OR of four
+#   copies was not error free. Sixteen copies make the OR exact (a set bit
+#   survives unless lost in all 16), and the 16 x 2048-byte slots stay inside
+#   both ramoops zone tails (console 0xA3680000..0xA36F8000, pmsg
+#   0xA3880000..0xA38F8000). The 180 s stall existed only for a photograph;
+#   the kprobe readback of the sink is the channel, and 2 s keeps the console
+#   lines on screen through the dump.
+# Limits: writes only into the unused tails of the two ramoops zones; no
+#   block device, register read or branch changes.
+diff --git a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+index 9512d5e7c54b4b57ddcf7d58029de85a98a30dfd..34e95bb72fb9d544196aa18d889d9b752c81eefd 100644
+--- a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
++++ b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+@@ -74,6 +74,16 @@
+     APRIORI list directly after SimpleFbDxe (clock, power and display drivers
+     are all up by then, and that position is known to be reached); the
+     driver's file still enters the volume from its DXE.inc position.
++  - 0041 ran on device: the APRIORI placement executed the scout at last and
++    the console showed the dump. All four copies of the sink were read back
++    over kprobe, but the stored bytes lose set bits between the UEFI write and
++    the Android read: ~45% of the set bits per copy, independently per copy
++    (the four copies kept 64 / 48 / 67 / 50%). A bitwise OR of the four
++    copies already recovered pipe0 VIG SRC_SIZE=0x0AD40500 (1280x2772),
++    SRC0_ADDR=0xFC800000 <- DRAM, and branch=dump. 0042 writes 16 copies per
++    spot (stride 2048) so the OR is exact, and cuts the hold stall from
++    180 s / 60 s to 2 s: the readback is the channel now, the stall only cost
++    three minutes per device attempt.
+ 
+   v2 (patch 0031) proved the safe-read ordering: the DISP_CC GDSCR status
+   registers can be read with the domain collapsed, and every MDSS access is
+@@ -141,8 +151,19 @@
+ // of the FDT is "nomap" - unmapped in the kernel linear map, so kprobe reads
+ // of it fault back as zero regardless of what is stored there.
+ //
+-#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-5"
++#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-6"
+ #define ONYX_SINK_PAYLOAD_MAX   1500
++
++//
++// 0042: the sink is stored as 16 identical copies per spot, ONYX_SINK_COPIES
++// slots of ONYX_SINK_COPY_STRIDE bytes (tag + payload <= 1564). The stored
++// bytes lose set bits between the UEFI write and the Android kprobe read
++// (~45% per copy, independent per copy: 0041's four copies kept 48-67% of
++// their set bits), so the reader combines all 16 copies with a bitwise OR;
++// a bit that survives in at least one copy is recovered exactly.
++//
++#define ONYX_SINK_COPIES        16
++#define ONYX_SINK_COPY_STRIDE   2048
+ 
+ //
+ // Progress markers (0040). One 128-byte slot per step, all inside the console
+@@ -217,6 +238,7 @@
+ {
+   volatile UINT8  *Dst;
+   UINTN           Spot;
++  UINTN           Copy;
+   UINTN           Index;
+   UINTN           CopyLen;
+   UINTN           TagLen;
+@@ -235,21 +257,24 @@
+     if (TagLen >= sizeof (Tag)) {
+       TagLen = sizeof (Tag) - 1;
+     }
+-    Dst = (volatile UINT8 *)(UINTN)mSinkSpots[Spot].Addr;
+-    for (Index = 0; Index < TagLen; Index++) {
+-      Dst[Index] = (UINT8)Tag[Index];
+-    }
+-    for (Index = 0; Index < CopyLen; Index++) {
+-      Dst[TagLen + Index] = (UINT8)mSink[Index];
++    for (Copy = 0; Copy < ONYX_SINK_COPIES; Copy++) {
++      Dst = (volatile UINT8 *)(UINTN)(mSinkSpots[Spot].Addr + Copy * ONYX_SINK_COPY_STRIDE);
++      for (Index = 0; Index < TagLen; Index++) {
++        Dst[Index] = (UINT8)Tag[Index];
++      }
++      for (Index = 0; Index < CopyLen; Index++) {
++        Dst[TagLen + Index] = (UINT8)mSink[Index];
++      }
+     }
+     MemoryFence ();
+     DEBUG ((
+       DEBUG_ERROR,
+-      ONYX_SCOUT_PREFIX "sink seg=%u %a 0x%08x len=%u\n",
++      ONYX_SCOUT_PREFIX "sink seg=%u %a 0x%08x len=%u copies=%u\n",
+       (UINT32)Spot,
+       mSinkSpots[Spot].Name,
+       mSinkSpots[Spot].Addr,
+-      (UINT32)(TagLen + CopyLen)
++      (UINT32)(TagLen + CopyLen),
++      (UINT32)ONYX_SINK_COPIES
+       ));
+   }
+ }
+@@ -424,7 +449,7 @@
+       SinkAppend ("branch=rail-held GDSC held off by rail - MDSS untouched\n");
+       OnyxScoutMark (3, "ONYX-P0040 SCOUT-RAILHELD\n");
+       SinkFlush ();
+-      gBS->Stall (60 * 1000 * 1000);
++      gBS->Stall (2 * 1000 * 1000);
+       return EFI_SUCCESS;
+     }
+   }
+@@ -451,10 +476,11 @@
+   SinkFlush ();
+ 
+   //
+-  // 180 s on the dump path, 60 s on the rail-held path: long enough that a
+-  // photograph taken any time after the scout's lines appear still catches
+-  // them before the no-boot graphic overwrites the console.
+-  //
+-  gBS->Stall (180 * 1000 * 1000);
++  // 0042: the hold window is 2 s on both paths. The 180 s / 60 s window existed
++  // so a photograph could catch the console lines; the kprobe readback of the
++  // ramoops sink is the channel now, and the long stall only adds three
++  // minutes to every device attempt.
++  //
++  gBS->Stall (2 * 1000 * 1000);
+   return EFI_SUCCESS;
+ }
