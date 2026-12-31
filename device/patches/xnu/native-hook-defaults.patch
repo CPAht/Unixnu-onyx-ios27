@@ -1,0 +1,54 @@
+diff --git a/osfmk/conf/files b/osfmk/conf/files
+index d0baba3..9be9053 100644
+--- a/osfmk/conf/files
++++ b/osfmk/conf/files
+@@ -190,6 +190,7 @@ osfmk/kern/sched_multiq.c	optional config_sched_multiq
+ osfmk/kern/sfi.c			standard
+ osfmk/kern/smr.c		standard
+ osfmk/kern/stack.c			standard
++osfmk/kern/native_hook_defaults.c	standard
+ osfmk/kern/startup.c			standard
+ osfmk/kern/sync_sema.c		standard
+ osfmk/kern/syscall_subr.c		standard
+diff --git a/osfmk/kern/native_hook_defaults.c b/osfmk/kern/native_hook_defaults.c
+new file mode 100644
+index 0000000..8a63666
+--- /dev/null
++++ b/osfmk/kern/native_hook_defaults.c
+@@ -0,0 +1,36 @@
++/*
++ * Weak default definitions for the optional runtime hooks that ArmCpu probes
++ * with weak_import (drivers/ArmCpu/ArmCpu.cpp:79ff).
++ *
++ * Xcode 26.2's ld-prime (ld-1230.1) rejects weak undefined symbols in
++ * -static kernel links, so a hook that no selected component provides
++ * cannot stay unresolved. Each hook gets a weak default here carrying the
++ * exact "provider absent" semantics ArmCpu expects: the hook pointers read
++ * as NULL until a runtime assigns them, the panel/display/sleep counters
++ * read as zero, and the scheduler GPU-render probe reports inactive. A
++ * component archive that really provides a hook defines it strongly and
++ * simply overrides these definitions.
++ */
++#include <kern/cpu_data.h>
++#include <mach/boolean.h>
++#include <stdbool.h>
++#include <stdint.h>
++
++__attribute__((weak)) void (*arm64_platform_sleep_hook)(boolean_t boot_cpu);
++
++__attribute__((weak)) boolean_t (*arm64_platform_idle_enter_hook)(cpu_id_t cpu_id,
++                                                                  boolean_t no_local_timer,
++                                                                  boolean_t (*migrate_local_timers)(void));
++
++__attribute__((weak)) void (*arm64_platform_idle_resume_hook)(cpu_id_t cpu_id);
++
++__attribute__((weak)) volatile uint32_t native_legacy_panel_off;
++
++__attribute__((weak)) volatile uint32_t native_external_display_active;
++
++__attribute__((weak)) volatile uint32_t sheng_system_sleeping;
++
++__attribute__((weak)) bool sheng_sched_has_active_gpu_render(void)
++{
++	return false;
++}

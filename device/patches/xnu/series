@@ -1,1 +1,19 @@
 # Board patch paths, one per line in application order.
+#
+# The device series runs BEFORE the os series (board.toml orders it so).
+# sheng-platform-power inserts the compile-time-guarded XNU_SHENG_PMGR block
+# after bsd_bufferinit(); the os profile's zzz-boot-progress.patch (first os
+# entry) is authored against that shifted file - its bsd/kern/bsd_init.c:773
+# hunk context is the SHENG block, and without it git apply rejects the patch.
+# Vendored byte-identical from UniXNU/patches/xnu/sheng-platform-power.patch
+# (sha256 6e68dbcdac670624f2a9806a61fef42110bfe6586029b3f1a0acb068c3a23ec2);
+# XNU_SHENG_PMGR is undefined in onyx_defconfig, so the block compiles to
+# nothing - it exists here to satisfy the zzz context, not to enable sheng.
+sheng-platform-power.patch
+#
+# native-hook-defaults follows: Xcode 26.2's ld-prime (ld-1230.1) rejects weak
+# undefined symbols in -static kernel links, so the hooks ArmCpu probes with
+# weak_import get weak default definitions inside the kernel source itself.
+# Strong provider archives (sheng platform power, native display) simply
+# override them. See the patch header for the full rationale.
+native-hook-defaults.patch

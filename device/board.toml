@@ -19,7 +19,10 @@ include = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "XnuPrelink", "DarwinBoot"]
 [kernel]
 defconfig = "onyx_defconfig"
 config_fragments = ["arch:configs/common.config", "soc:configs/sm8735.config", "os:configs/ipados.config"]
-patch_series = ["arch:patches/xnu/series", "soc:patches/xnu/series", "os:patches/xnu/series", "device:patches/xnu/series"]
+# Device series runs BEFORE the os series: it applies sheng-platform-power.patch
+# first because the os profile's zzz-boot-progress.patch is authored against the
+# SHENG-shifted bsd_init.c (see patches/xnu/series for the full rationale).
+patch_series = ["arch:patches/xnu/series", "soc:patches/xnu/series", "device:patches/xnu/series", "os:patches/xnu/series"]
 
 [device_tree]
 source = "device:dts/onyx-bringup.dts"
