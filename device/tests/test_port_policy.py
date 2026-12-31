@@ -101,6 +101,20 @@ class KernelPatchSeriesOrderTests(unittest.TestCase):
         patch = (ROOT / "patches/xnu/unixnu-stack-shift.patch").read_text(encoding="utf-8")
         self.assertIn("unixnu_kernel_stack_shift = 15", patch)
 
+    def test_16k_pages_route_is_wired(self):
+        # The peridot V57AP route: native 16 KiB boot pages, standalone
+        # threaded-starts kernel (chained fixups off), prelink non-blocking.
+        self.assertEqual(self.board["arch"]["page_size"], 16384)
+        defconfig = (ROOT / "configs/onyx_defconfig").read_text(encoding="utf-8")
+        self.assertIn("CONFIG_XNU_ARM64_16K_PAGES=y", defconfig)
+        self.assertNotIn("CONFIG_XNU_KERNEL_CHAINED_FIXUPS=y", defconfig)
+        entries = [line.strip() for line in (ROOT / "patches/xnu/series").read_text().splitlines()
+                   if line.strip() and not line.startswith("#")]
+        self.assertIn("onyx-16k-pages.patch", entries)
+        patch = (ROOT / "patches/xnu/onyx-16k-pages.patch").read_text(encoding="utf-8")
+        self.assertIn("__ARM_16K_PG__", patch)
+        self.assertIn("__ARM64_PMAP_SUBPAGE_L1__", patch)
+
     def test_sheng_block_is_compile_time_dead_in_onyx_defconfig(self):
         text = (ROOT / "configs/onyx_defconfig").read_text()
         self.assertNotIn("XNU_SHENG_PMGR", text,

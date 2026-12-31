@@ -20,6 +20,11 @@ os_profile = "ios-27.2-24B119"
 description = "Redmi Turbo 4 Pro"
 kit = "onyx"
 
+[arch]
+# Native 16 KiB CPU pages (per the peridot V57AP route); drives the prelink
+# page size and the payload page handling alongside the defconfig switch.
+page_size = 16384
+
 [components]
 include = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "XnuPrelink", "DarwinBoot"]
 
@@ -134,7 +139,11 @@ size_mib = 64
 loader = "firmware"
 title = "UniXNU"
 tools = true
-kernel_args = ["-v", "serial=3"]
+kernel_args = [
+  "-v",
+  "serial=3",
+  "vm_compression_limit=163840"
+]
 
 [package]
 unixnu = "../UniXNU"

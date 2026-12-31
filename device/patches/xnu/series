@@ -39,3 +39,9 @@ unixnu-stack-shift.patch
 # rejects chained imports, so the XNU_KERNEL_CHAINED_FIXUPS=1 link branch
 # drives ld-classic via -fuse-ld for the split records alone.
 arm64e-classic-fixups.patch
+
+# onyx-16k-pages follows: native 16 KiB boot page toggle (pexpert BCM2837.h
+# __ARM_16K_PG__ vs __ARM64_PMAP_SUBPAGE_L1__), adapted from
+# CheeseMashiro/UniXNU-peridot peridot-arm64-16k-pages.patch for the
+# xnu-12377 tree (their SM8635 HAS_16BIT_ASID context line does not exist).
+onyx-16k-pages.patch

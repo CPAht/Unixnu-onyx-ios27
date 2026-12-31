@@ -5,9 +5,13 @@ CONFIG_XNU_SOURCE_PTHREAD=y
 CONFIG_XNU_ARM_DT_PLATFORM=y
 CONFIG_XNU_ARMCPU=y
 CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
-# Fileset prelink: the native kernel must carry split-segment relocation
-# records (LDFLAGS_KERNEL_ONLY_SUBARCH_arm64e switches to -add_split_seg_info
-# when this is 1; the 0 branch is the standalone threaded-starts MH_EXECUTE).
-CONFIG_XNU_KERNEL_CHAINED_FIXUPS=y
+# 16 KiB CPU pages (the peridot V57AP route): native ARM_PGSHIFT=14 boot page.
+# The kernel boots as the standalone threaded-starts MH_EXECUTE
+# (XNU_KERNEL_CHAINED_FIXUPS=0 default; prelink is attempted but non-blocking),
+# matching CheeseMashiro/UniXNU-peridot's hardware-verified bring-up.
+CONFIG_XNU_ARM64_16K_PAGES=y
+# Bring-up route (peridot): the prelink is a diagnostic; on failure the
+# standalone threaded-starts kernel is staged unchanged (native-only).
+CONFIG_XNU_PRELINK_NONBLOCKING=y
 # CONFIG_XNU_NATIVE_UFS is not set
 # CONFIG_XNU_NATIVE_ADRENO is not set
