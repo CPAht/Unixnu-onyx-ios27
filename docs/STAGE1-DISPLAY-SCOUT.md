@@ -130,12 +130,36 @@ python3 scripts/read-phys.py --scan        # -> evidence/ramlog-0042.txt
 
 ---
 
+## 五点五、0043 补读：活跃管道的格式与 stride（2026-12-31，device-verified）
+
+0043（`patches/uefi/0043-onyx-pipe-format-regs.patch`，sink magic 升为 `ONYX-RAMLOG-7`）
+对 `SRC0_ADDR` 落在 DRAM 的管道补读四个寄存器（Linux `dpu_hw_sspp.c` 偏移）：
+
+```
+pipe0 VIG SRC_SIZE=0x0AD40500 (1280x2772) SRC0_ADDR=0xFC800000 <- DRAM
+pipe0 VIG SRC_XY=0x00000000 (0,0) OUT_SIZE=0x0AD40500 (1280x2772)
+         SRC_YSTRIDE0=0x00001400 (5120 B) SRC_FORMAT=0x000237FF fmt9=0x1FF
+```
+
+- **stride 5120 B = 1280 px × 4 B/pixel → framebuffer 是 32bpp**。这是 Step B 的决定性事实。
+- `SRC_XY=(0,0)` 且 `OUT_SIZE == SRC_SIZE`：无平移、无缩放，源窗口即显示窗口。
+- `SRC_FORMAT` 低 9 位读出 `0x1FF`（全 1），说明 DPU v10 的 SRC_FORMAT 字段布局与 MDP5 的
+  9-bit 格式表不一致；原始值 `0x000237FF` 已留证（`docs/bringup/stage1-0043-reading.json`），
+  Step B 写 GOP 时对照 sm8735 的 DPU catalog 再解，不得沿用 sheng/fuxi 的格式索引。
+- 字节序（BGRA/XRGB）目前只由 32bpp + DPU 惯例推断，尚未 device-verified；
+  Step B 的 GOP 首个 paint probe（如四角各画一个不同颜色的 64×64 块）可以一并验证。
+
+证据：`evidence/stage1/ramlog-0043.txt`、`evidence/stage1/firmware-acceptance-0043.json`
+（FD `00f31e06…`）、`evidence/stage1/boot-timings.json`（0043：fb+151.6s 回 Android）。
+
+---
+
 ## 六、已知限制与下一步
 
 - 0042 只跑了 1 次真机；「同哈希多次冷启动稳定读数」还没做。
 - ramoops 尾部的丢位现象未定位原因；当前只靠 64 份冗余把它绕过去。任何**单副本**读数都不可信。
 - 「MDSS HW_REV」只是 `0x0AE00000` 处的字，不是版本寄存器。
-- 下一步（Step B）：实现 DPU v10 的 `EFI_GRAPHICS_OUTPUT_PROTOCOL` DXE，让菜单实际绘制的
-  framebuffer 落在 `0xFC800000`、模式 1280×2772；在此之前还需看清 BdsDxe/SimpleFbDxe 之后
-  dispatch 到底停在哪、以及 `Display_Reserved` 的像素格式/stride（读 `SSPP_SRC_FORMAT 0x30`、
-  `SSPP_SRC_YSTRIDE0 0x24`、`SSPP_SRC_XY 0x08`、`OUT_SIZE 0x0C` 即可拿到）。
+- Step A 已完成（几何 1280×2772、PA `0xFC800000`、32bpp、stride 5120 均 device-verified）。
+  下一步（Step B）：实现 DPU v10 的 `EFI_GRAPHICS_OUTPUT_PROTOCOL` DXE，让菜单实际绘制的
+  framebuffer 落在 `0xFC800000`、模式 1280×2772@32bpp/5120；首个 paint probe 同时验证
+  像素字节序；`SRC_FORMAT` 原始值 `0x000237FF` 需对照 sm8735 DPU catalog 解释。

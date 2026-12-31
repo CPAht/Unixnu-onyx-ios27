@@ -47,7 +47,7 @@ CHUNK = 64
 ROUND_CHUNKS = 10  # 640 B per trace event: the trace line buffer is one 4K page
 ROUND_BYTES = CHUNK * ROUND_CHUNKS
 
-MAGIC = b'ONYX-RAMLOG-6'
+MAGIC = b'ONYX-RAMLOG-7'
 SPOT_READ = 800   # tag (44) + payload (~740) with margin, < stride 2048
 COPY_STRIDE = 2048
 COPIES = 16

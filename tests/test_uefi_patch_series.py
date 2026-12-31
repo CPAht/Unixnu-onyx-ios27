@@ -77,6 +77,7 @@ SERIES = [
     '0040-onyx-dispatch-progress-markers.patch',
     '0041-onyx-apriori-display-scout.patch',
     '0042-onyx-sink-16-copies.patch',
+    '0043-onyx-pipe-format-regs.patch',
 ]
 
 # Apply tree per patch. M = Mu-Silicium checkout at the baseline commit (the
@@ -120,6 +121,7 @@ TARGETS = {
     '0040-onyx-dispatch-progress-markers.patch': 'M',
     '0041-onyx-apriori-display-scout.patch': 'M',
     '0042-onyx-sink-16-copies.patch': 'M',
+    '0043-onyx-pipe-format-regs.patch': 'M',
 }
 
 # The port's Mu checkout, resolved the way tests/test_accept_firmware.py does
@@ -1546,7 +1548,7 @@ class RamoopsTailSinkTests(unittest.TestCase):
 
     def test_live_tree_matches(self):
         body = (MU / 'Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c').read_text()
-        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-6"', body)
+        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-7"', body)
         self.assertIn('#define ONYX_SINK_PAYLOAD_MAX   1500', body)
         self.assertEqual(body.count('  { 0x'), 4)
         self.assertNotIn('ONYX-RAMLOG-2', body)
@@ -1583,7 +1585,7 @@ class DispatchProgressMarkerTests(unittest.TestCase):
     def test_live_tree_matches(self):
         base = MU / 'Platforms/Xiaomi/onyxPkg/Drivers'
         scout = (base / 'OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c').read_text()
-        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-6"', scout)
+        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-7"', scout)
         self.assertIn('OnyxScoutMark (0, "ONYX-P0040 SCOUT-ENTRY\\n");', scout)
         entry = scout.index('OnyxScoutMark (0,')
         self.assertLess(entry, scout.index('OnyxScoutMark (1,'))
@@ -1644,10 +1646,55 @@ class SinkSixteenCopiesTests(unittest.TestCase):
 
     def test_live_tree_matches(self):
         body = (MU / 'Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c').read_text()
-        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-6"', body)
+        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-7"', body)
         self.assertIn('#define ONYX_SINK_COPIES        16', body)
         self.assertIn('#define ONYX_SINK_COPY_STRIDE   2048', body)
+        self.assertNotIn('ONYX-RAMLOG-6', body)
         self.assertNotIn('ONYX-RAMLOG-5', body)
+
+
+class PipeFormatRegsTests(unittest.TestCase):
+    """0043: the four extra SSPP registers for the active scanout pipe.
+
+    0042's zero-error dump named pipe0 VIG as the only active pipe
+    (SRC0_ADDR = 0xFC800000). Stage 1 Step B needs the pixel format
+    (SRC_FORMAT 0x30), the source stride (SRC_YSTRIDE0 0x24), the source
+    placement (SRC_XY 0x08) and the destination window (OUT_SIZE 0x0C).
+    The extra reads are gated on SRC0_ADDR looking like DRAM so the sink
+    payload stays inside ONYX_SINK_PAYLOAD_MAX; the sink magic becomes
+    ONYX-RAMLOG-7 so a stale 0042 line cannot be mistaken for a 0043
+    reading.
+    """
+
+    PATCH = '0043-onyx-pipe-format-regs.patch'
+
+    def test_offsets_and_gating(self):
+        text = patch_text(self.PATCH)
+        for define in ('+#define ONYX_SSPP_SRC_XY      0x08',
+                       '+#define ONYX_SSPP_OUT_SIZE    0x0C',
+                       '+#define ONYX_SSPP_SRC_YSTRIDE0 0x24',
+                       '+#define ONYX_SSPP_SRC_FORMAT  0x30',
+                       '+#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-7"'):
+            self.assertIn(define, text, define)
+        self.assertIn('-#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-6"', text)
+        self.assertIn('if ((SrcAddr >= 0x80000000) && (SrcAddr != 0xFFFFFFFF)) {', text)
+        self.assertIn('SRC_YSTRIDE0=0x%08x (%u B) SRC_FORMAT=0x%08x fmt9=0x%03x\\n', text)
+        self.assertIn('+  SinkAppend ("branch=dump scan complete (v5 6-reg)\\n");', text)
+
+    def test_two_reg_lines_unchanged(self):
+        body = (MU / 'Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c').read_text()
+        self.assertIn('pipe%u %a SRC_SIZE=0x%08x (%ux%u%a) SRC0_ADDR=0x%08x%a\\n', body)
+        self.assertEqual(body.count('SinkAppend (\n    "pipe%u %a SRC_SIZE='), 1)
+
+    def test_live_tree_matches(self):
+        body = (MU / 'Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c').read_text()
+        self.assertIn('#define ONYX_SSPP_SRC_XY      0x08', body)
+        self.assertIn('#define ONYX_SSPP_OUT_SIZE    0x0C', body)
+        self.assertIn('#define ONYX_SSPP_SRC_YSTRIDE0 0x24', body)
+        self.assertIn('#define ONYX_SSPP_SRC_FORMAT  0x30', body)
+        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-7"', body)
+        self.assertIn('scan complete (v5 6-reg)', body)
+        self.assertNotIn('v4 2-reg', body)
 
 
 if __name__ == '__main__':

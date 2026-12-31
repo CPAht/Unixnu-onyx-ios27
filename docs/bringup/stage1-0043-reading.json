@@ -1,0 +1,73 @@
+{
+    "record": "stage1-display-scout-reading-0043",
+    "date": "2026-12-31",
+    "device": {
+        "model": "Redmi Turbo 4 Pro (onyx)",
+        "soc": "SM8735",
+        "android": "17 / OS4.0.4.0.XOLCNXM",
+        "kernel": "6.6.118-android15",
+        "panel": "o10u_42_02_0a_dsc_vid 1280x2772@120 DSC video mode"
+    },
+    "status": "device-verified",
+    "method": {
+        "boot": "fastboot boot (RAM only); no partition written",
+        "readback": "Android side tracefs kprobe fetchargs on the kernel linear map: VA = PAGE_OFFSET + (paddr - PHYS_OFFSET)",
+        "region": "ramoops 0xA3500000/0x400000 ('map non-reusable'): console zone tail + pmsg zone tail",
+        "layout": {
+            "spots": [
+                "0xA3680000 console+1m5",
+                "0xA36F0000 console+1m9",
+                "0xA3880000 pmsg+1m5",
+                "0xA38F0000 pmsg+1m9"
+            ],
+            "copies_per_spot": 16,
+            "copy_stride": 2048,
+            "tag": "ONYX-RAMLOG-7 seg=N addr=0x........ len=N"
+        },
+        "channel_defect": "unchanged from 0042: written 1-bit reads back 1 in ~59% of copies, written 0-bit reads back 1 in <1%; independent per copy",
+        "decode": "per-bit count across 4 spots x 16 copies = 64 copies; bit=1 when count >= 12; 0043 payload decoded zero-error (one tag field lost 2 bits in a single pooled tag header, payload body clean)"
+    },
+    "artifacts": {
+        "patches": "patches/uefi/0033..0043 (this repo)",
+        "fd_sha256": "00f31e06ef1df7af98d3f551669a839e18d5ad040c846328708e68667ac0ac1c",
+        "image": "artifacts/stage1/onyx-0043-fmtregs.img",
+        "image_sha256": "cca76cd82f390c9fc16e05d8912697aaa0f80bc8c03b2db68031859f4f4168f2",
+        "dtb_sha256": "ad98c85c968d5c00663778168bc3b672681f0b9977a3ade20deb46520d639146",
+        "boot": {
+            "fastboot_to_android_s": 151.6
+        }
+    },
+    "reading": {
+        "mdss": "0x0AE00000",
+        "core_gdscr": {
+            "addr": "0x0AF09000",
+            "value": "0xF822F800",
+            "power_on": 1
+        },
+        "int2_gdscr": {
+            "addr": "0x0AF0B000",
+            "value": "0x0022F801",
+            "power_on": 0
+        },
+        "mdss_hw_rev": "0xC0030000",
+        "active_pipe": {
+            "pipe": 0,
+            "type": "VIG",
+            "mdss_offset": "0x5000",
+            "src_size": "0x0AD40500",
+            "resolution": "1280x2772",
+            "src0_addr": "0xFC800000 <- DRAM (Display_Reserved)",
+            "src_xy": "0x00000000 (0,0)",
+            "out_size": "0x0AD40500 (1280x2772, no scaling)",
+            "src_ystride0": "0x00001400 (5120 bytes = 1280 px * 4 B/px -> 32 bpp framebuffer)",
+            "src_format": "0x000237FF (raw; low 9 bits = 0x1FF - DPU v10 SRC_FORMAT field layout does not match the MDP5 9-bit format table; raw value recorded for Step B)"
+        },
+        "inactive_pipes": "pipe1 VIG and pipe2..6 DMA: SRC_SIZE=0, SRC0_ADDR=0"
+    },
+    "conclusions": [
+        "Step A complete: the only active scanout pipe is pipe0 VIG, framebuffer PA 0xFC800000, 1280x2772, 32 bpp (stride 5120 B).",
+        "Pixel byte order (BGRA/XRGB) is inferred from 32 bpp + DPU conventions, not yet device-verified; a paint probe in the GOP DXE will settle it.",
+        "SRC_FORMAT raw value 0x000237FF shows the DPU v10 format encoding differs from the MDP5 table; do not reuse sheng/fuxi format indices without checking against the sm8735 catalog.",
+        "Stage 1 Step B (DPU v10 GOP DXE) can now start with device-verified geometry, stride and bpp."
+    ]
+}

@@ -1,0 +1,143 @@
+# onyx port 0043: SSPP format/stride registers for the active pipe
+#
+# Scope: OnyxDisplayScoutDxe.c only - the sink magic becomes ONYX-RAMLOG-7;
+#   pipes whose SRC0_ADDR looks like DRAM (>= 0x80000000, not 0xFFFFFFFF)
+#   additionally report SSPP_SRC_XY (0x08), SSPP_OUT_SIZE (0x0C),
+#   SSPP_SRC_YSTRIDE0 (0x24) and SSPP_SRC_FORMAT (0x30); the completion line
+#   becomes "branch=dump scan complete (v5 6-reg)".
+# Why: 0042's zero-error dump named pipe0 VIG as the only active pipe
+#   (SRC0_ADDR = 0xFC800000, 1280x2772). Stage 1 Step B - a DPU v10 GOP DXE -
+#   needs the pixel format, the source stride in bytes, the source placement
+#   and the destination window of that pipe before a framebuffer can be
+#   declared. Offsets are Linux dpu_hw_sspp.c (SSPP_SRC_XY 0x08,
+#   SSPP_OUT_SIZE 0x0C, SSPP_SRC_YSTRIDE0 0x24, SSPP_SRC_FORMAT 0x30); the
+#   format is reported raw with the low 9 bits highlighted because the
+#   MDP5/DPU format-index tables differ across SoC generations.
+# Limits: the two registers every pipe reports are unchanged, the reads are
+#   gated on the DRAM-plausibility test already present, the sink payload
+#   stays inside ONYX_SINK_PAYLOAD_MAX (0042 len 730 + one extra line), and
+#   the sink layout (16 copies x 2048 stride, 4 spots) is untouched.
+diff --git a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+index 34e95bb72fb9d544196aa18d889d9b752c81eefd..5fe3567b7adcd38b694318c9b3ba20e4470feeca 100644
+--- a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
++++ b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+@@ -84,6 +84,18 @@
+     spot (stride 2048) so the OR is exact, and cuts the hold stall from
+     180 s / 60 s to 2 s: the readback is the channel now, the stall only cost
+     three minutes per device attempt.
++  - 0042 gave the zero-error dump: the only active scanout pipe is pipe0 VIG
++    at MDSS + 0x5000, SRC0_ADDR = 0xFC800000 (Display_Reserved) at
++    1280x2772. Stage 1 Step B (a DPU v10 GOP DXE) needs three more facts
++    about that pipe that the two-register dump does not carry: the pixel
++    format (SSPP_SRC_FORMAT 0x30), the source line stride in bytes
++    (SSPP_SRC_YSTRIDE0 0x24), the source placement (SSPP_SRC_XY 0x08) and
++    the destination window (SSPP_OUT_SIZE 0x0C). 0043 reads those four
++    registers - only for pipes whose SRC0_ADDR looks like DRAM, so the sink
++    payload stays inside ONYX_SINK_PAYLOAD_MAX - and the sink magic becomes
++    ONYX-RAMLOG-7 so a stale 0042 line can never be mistaken for a 0043
++    reading. Register offsets are Linux dpu_hw_sspp.c (SSPP_SRC_XY 0x08,
++    SSPP_OUT_SIZE 0x0C, SSPP_SRC_YSTRIDE0 0x24, SSPP_SRC_FORMAT 0x30).
+ 
+   v2 (patch 0031) proved the safe-read ordering: the DISP_CC GDSCR status
+   registers can be read with the domain collapsed, and every MDSS access is
+@@ -151,7 +163,7 @@
+ // of the FDT is "nomap" - unmapped in the kernel linear map, so kprobe reads
+ // of it fault back as zero regardless of what is stored there.
+ //
+-#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-6"
++#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-7"
+ #define ONYX_SINK_PAYLOAD_MAX   1500
+ 
+ //
+@@ -306,13 +318,23 @@
+   0x5000, 0x7000, 0x25000, 0x27000, 0x29000, 0x2B000, 0x2D000
+ };
+ //
+-// Only the two registers that decide the next step:
+-// Linux drivers/gpu/drm/msm/disp/dpu1/dpu_hw_sspp.c
++// The two registers every pipe reports (Linux drivers/gpu/drm/msm/disp/dpu1/
++// dpu_hw_sspp.c):
+ //   SSPP_SRC_SIZE   = 0x00  (width [15:0], height [31:16])
+ //   SSPP_SRC0_ADDR  = 0x14  (plane 0 physical scanout address)
+ //
++// The four registers 0043 adds for pipes whose SRC0_ADDR looks like DRAM:
++//   SSPP_SRC_XY       = 0x08  (x [15:0], y [31:16])
++//   SSPP_OUT_SIZE     = 0x0C  (width [15:0], height [31:16])
++//   SSPP_SRC_YSTRIDE0 = 0x24  (plane 0 stride in bytes, [15:0])
++//   SSPP_SRC_FORMAT   = 0x30  (raw; format index in [8:0] on dpu_hw_sspp.c)
++//
+ #define ONYX_SSPP_SRC_SIZE    0x00
+ #define ONYX_SSPP_SRC0_ADDR   0x14
++#define ONYX_SSPP_SRC_XY      0x08
++#define ONYX_SSPP_OUT_SIZE    0x0C
++#define ONYX_SSPP_SRC_YSTRIDE0 0x24
++#define ONYX_SSPP_SRC_FORMAT  0x30
+ 
+ STATIC
+ VOID
+@@ -358,6 +380,54 @@
+     SrcAddr,
+     ((SrcAddr >= 0x80000000) && (SrcAddr != 0xFFFFFFFF)) ? " <- DRAM" : ""
+     );
++
++  if ((SrcAddr >= 0x80000000) && (SrcAddr != 0xFFFFFFFF)) {
++    //
++    // 0043: active pipe - the four registers the GOP DXE needs. Read and
++    // report raw, decode only what dpu_hw_sspp.c defines unambiguously.
++    //
++    UINT32  SrcXY;
++    UINT32  OutSize;
++    UINT32  YStride;
++    UINT32  SrcFmt;
++
++    SrcXY   = MmioRead32 (Base + ONYX_SSPP_SRC_XY);
++    OutSize = MmioRead32 (Base + ONYX_SSPP_OUT_SIZE);
++    YStride = MmioRead32 (Base + ONYX_SSPP_SRC_YSTRIDE0);
++    SrcFmt  = MmioRead32 (Base + ONYX_SSPP_SRC_FORMAT);
++
++    DEBUG ((
++      DEBUG_ERROR,
++      ONYX_SCOUT_PREFIX "pipe%u %a SRC_XY=0x%08x (%u,%u) OUT_SIZE=0x%08x (%ux%u) SRC_YSTRIDE0=0x%08x (%u B) SRC_FORMAT=0x%08x fmt9=0x%03x\n",
++      Index,
++      Name,
++      SrcXY,
++      SrcXY & 0xFFFF,
++      (SrcXY >> 16) & 0xFFFF,
++      OutSize,
++      OutSize & 0xFFFF,
++      (OutSize >> 16) & 0xFFFF,
++      YStride,
++      YStride & 0xFFFF,
++      SrcFmt,
++      SrcFmt & 0x1FF
++      ));
++    SinkAppend (
++      "pipe%u %a SRC_XY=0x%08x (%u,%u) OUT_SIZE=0x%08x (%ux%u) SRC_YSTRIDE0=0x%08x (%u B) SRC_FORMAT=0x%08x fmt9=0x%03x\n",
++      Index,
++      Name,
++      SrcXY,
++      SrcXY & 0xFFFF,
++      (SrcXY >> 16) & 0xFFFF,
++      OutSize,
++      OutSize & 0xFFFF,
++      (OutSize >> 16) & 0xFFFF,
++      YStride,
++      YStride & 0xFFFF,
++      SrcFmt,
++      SrcFmt & 0x1FF
++      );
++  }
+ }
+ 
+ EFI_STATUS
+@@ -470,8 +540,8 @@
+       );
+   }
+ 
+-  DEBUG ((DEBUG_ERROR, ONYX_SCOUT_PREFIX "scan complete (v4 2-reg)\n"));
+-  SinkAppend ("branch=dump scan complete (v4 2-reg)\n");
++  DEBUG ((DEBUG_ERROR, ONYX_SCOUT_PREFIX "scan complete (v5 6-reg)\n"));
++  SinkAppend ("branch=dump scan complete (v5 6-reg)\n");
+   OnyxScoutMark (5, "ONYX-P0040 SCOUT-DUMP-DONE\n");
+   SinkFlush ();
+ 
