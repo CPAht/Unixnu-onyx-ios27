@@ -10,7 +10,7 @@ summary = "Evidence-first Redmi Turbo 4 Pro (onyx) reconstruction; no device boo
 id = "configuration"
 status = "planned"
 components = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "XnuPrelink", "DarwinBoot"]
-paths = ["scripts/extract-images.py", "scripts/inspect-runtime.py", "scripts/CPUID*", "tests/**", "docs/CPUID-PLATFORM-SEED.md", "board.toml", "porting.toml", "feeds.toml", "configs/**", "soc/soc.toml", "soc/configs/**", "soc/patches/**", ".gitmodules", ".github/**", ".gitignore"]
+paths = ["scripts/extract-images.py", "scripts/inspect-runtime.py", "scripts/CPUID*", "tests/**", "docs/CPUID-PLATFORM-SEED.md", "board.toml", "porting.toml", "feeds.toml", "configs/**", "soc/soc.toml", "soc/configs/**", "soc/patches/**", ".gitmodules", ".github/**", ".gitignore", "device/porting.toml", "device/board.toml", "device/feeds.toml", "device/unixnu.lock", "device/configs/**", "device/soc/**", "device/.github/**", "device/.gitignore", "device/package/OnyxMapDxe/**", "device/package/OnyxBootOptions/**", "device/package/HandoffPlan/**"]
 inputs = ["onyx SM8735 source graph, an existing upstream OS profile and real board hardware evidence; see docs/ONYX-REBUILD.md."]
 configuration = ["Use ipados-17.7.11-21H461 and onyx_defconfig with tracked local soc/; keep board.example=true until runtime DRAM and the full build source graph are qualified. The payload's tools=true is only to expose Tools after an interactive UniXNU menu is working; it does not make the menu or QR exporter available before then."]
 procedure = ["Run python3 scripts/check-inputs.py --unixnu ../unixnu, then the independent upstream porting-record check; the former is expected to fail closed."]
@@ -96,7 +96,7 @@ evidence = []
 id = "display"
 status = "device-verified"
 components = []
-paths = ["package/*Display*", "package/*Framebuffer*", "package/*Backlight*", "package/AppleARMBacklight.cpp", "package/GeniI2c*", "scripts/*display*", "scripts/*gop*", "scripts/*framebuffer*", "patches/uefi/*"]
+paths = ["package/*Display*", "package/*Framebuffer*", "package/*Backlight*", "package/AppleARMBacklight.cpp", "package/GeniI2c*", "scripts/*display*", "scripts/*gop*", "scripts/*framebuffer*", "patches/uefi/*", "device/patches/uefi/*"]
 inputs = ["UEFI-side display path is device-verified through the OnyxDisplayScoutDxe ramoops channel; kernel-side display, userland presentation and backlight remain planned."]
 configuration = ["UEFI: SimpleFbDxe GOP (SiliciumPkg) drives memory-map Display_Reserved; onyx.dsc PCDs 1280x2772 @32bpp ppsl=1280. Scout INF sits in Include/APRIORI.inc right after SimpleFbDxe: on this board DXE dispatch stops after the APRIORI phase, so DXE.inc-only drivers never run (0040 evidence, 0/13 markers)."]
 procedure = ["RAM-only fastboot boot of the FD built by patches/uefi 0033-0044; Scout dumps MDSS/GDSC/SSPP registers and GOP Mode facts into the ramoops tail (4 spots x 16 copies); Android-side tracefs kprobe readback (scripts/read-phys.py) votes 12/64 per bit for a zero-error decode."]
