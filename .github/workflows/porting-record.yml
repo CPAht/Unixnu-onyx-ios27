@@ -34,4 +34,4 @@ jobs:
           if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]] || ! git -C device cat-file -e "${BASE}^{commit}" 2>/dev/null; then
             BASE="refs/remotes/origin/$DEFAULT_BRANCH"
           fi
-          python3 tools/scripts/porting-record.py check --device device --base "$BASE"
+          python3 tools/scripts/porting-record.py check --device device/device --base "$BASE"
