@@ -16,7 +16,7 @@ only.
 
 - Target: Redmi Turbo 4 Pro, codename `onyx`, SM8735, running OS `4.0.4.0.XOLCNXM`
   (fingerprint `Redmi/onyx/onyx:17/CP2A.260605.016/OS4.0.4.0.XOLCNXM:user/release-keys`).
-- Provisional OS profile: upstream `ipados-17.7.11-21H461`.
+- OS profile: upstream `ipados-27.0.1-24A446` (the xnu-12377.121.6 27.x kernel line for the iOS 27.2 target; corrected 2026-12-31 from the provisional 17.7.11 route - no upstream profile pins the exact 27.2 build yet).
 - `board.example = false`: this is a real device port, and the upstream example
   guard lets the official firmware step run.
 - The selected generic components are not proof of storage, touch, GPU,

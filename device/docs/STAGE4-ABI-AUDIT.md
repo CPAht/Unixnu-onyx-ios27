@@ -1,5 +1,15 @@
 # Stage 4 ABI audit: IOMobileFramebufferLegacy on 21H461 (2026-12-31)
 
+> **SUPERSEDED for the iOS 27.2 route (same day):** the os profile moved to
+> `ipados-27.0.1-24A446` (xnu-12377.121.6). This audit's ground truth is the
+> 21H461 kernelcache and does NOT transfer - the IOMobileFramebufferLegacy
+> vtable must be re-extracted from the 24A446 kernelcache. Useful as the
+> method record: the fingerprint scan, contract anchors (103-changed /
+> below-168 list / newUserClient at slot 141 / instance size from the
+> OSMetaClass initializer) and the sheng-era contracts now apply DIRECTLY to
+> the 24A446 line, because sheng's own audit was authored against that same
+> profile generation.
+
 Board-owned ground truth for `OriginalLegacyFramebufferABI.h`, derived from the
 stock `kernelcache.decompressed` (sha256 `f18b4df865405f2a…`) by
 `scripts/audit-legacy-framebuffer-abi.py`. The upstream generator is

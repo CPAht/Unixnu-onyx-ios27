@@ -9,7 +9,13 @@ example = false
 name = "onyx"
 soc = "SM8735"
 soc_source = "sm8735"
-os_profile = "ipados-17.7.11-21H461"
+os_profile = "ipados-27.0.1-24A446"
+# Target is iOS 27.2. No upstream profile pins the exact 27.2 build (24Bxxx)
+# yet; 24A446 is the 27.x kernel line the port targets (xnu-12377.121.6,
+# arm64e, 4K hardware pages) and the profile itself notes it moves to the
+# Darwin 26 tag when Apple publishes the source. Kernel-generation match with
+# the K90-proven adreno8/AnnibaleGPU drivers (XNU 12377) removes the IOKit GPU
+# ABI drift risk that the 17.7.11 route carried.
 description = "Redmi Turbo 4 Pro"
 kit = "onyx"
 
@@ -19,9 +25,12 @@ include = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "XnuPrelink", "DarwinBoot"]
 [kernel]
 defconfig = "onyx_defconfig"
 config_fragments = ["arch:configs/common.config", "soc:configs/sm8735.config", "os:configs/ipados.config"]
-# Device series runs BEFORE the os series: it applies sheng-platform-power.patch
-# first because the os profile's zzz-boot-progress.patch is authored against the
-# SHENG-shifted bsd_init.c (see patches/xnu/series for the full rationale).
+# arch: resolves to profiles/arch/arm64e (the 24A446 profile default): its
+# patches/xnu/series (100 patches) targets the xnu-12377.121.6 kernel line.
+# The device series keeps only native-hook-defaults (Xcode 26.2 ld-prime
+# weak-import fix, host-toolchain side, version-independent); the vendored
+# sheng-platform-power patch of the 17.7.11 route is gone because the 12377
+# zzz-boot-progress hunk is authored against the unshifted bsd_init.c.
 patch_series = ["arch:patches/xnu/series", "soc:patches/xnu/series", "device:patches/xnu/series", "os:patches/xnu/series"]
 
 [device_tree]
@@ -109,7 +118,7 @@ kernel_args = ["-v", "serial=3"]
 unixnu = "../UniXNU"
 
 [package.defconfig]
-"ipados-17.7.11-21H461" = "onyx_defconfig"
+"ipados-27.0.1-24A446" = "onyx_defconfig"
 
 [payload.adt]
 chip_id = "207"

@@ -1,19 +1,14 @@
 # Board patch paths, one per line in application order.
 #
-# The device series runs BEFORE the os series (board.toml orders it so).
-# sheng-platform-power inserts the compile-time-guarded XNU_SHENG_PMGR block
-# after bsd_bufferinit(); the os profile's zzz-boot-progress.patch (first os
-# entry) is authored against that shifted file - its bsd/kern/bsd_init.c:773
-# hunk context is the SHENG block, and without it git apply rejects the patch.
-# Vendored byte-identical from UniXNU/patches/xnu/sheng-platform-power.patch
-# (sha256 6e68dbcdac670624f2a9806a61fef42110bfe6586029b3f1a0acb068c3a23ec2);
-# XNU_SHENG_PMGR is undefined in onyx_defconfig, so the block compiles to
-# nothing - it exists here to satisfy the zzz context, not to enable sheng.
-sheng-platform-power.patch
+# iOS 27.2 target (2026-12-31 pivot): os_profile ipados-27.0.1-24A446 runs the
+# xnu-12377.121.6 kernel, whose zzz-boot-progress patch (patches/xnu-12377/) is
+# authored against the UNSHIFTED bsd/kern/bsd_init.c, so the vendored
+# sheng-platform-power patch from the 17.7.11 route is REMOVED - applying it
+# here would shift the file and break the 12377 zzz hunks.
 #
-# native-hook-defaults follows: Xcode 26.2's ld-prime (ld-1230.1) rejects weak
-# undefined symbols in -static kernel links, so the hooks ArmCpu probes with
-# weak_import get weak default definitions inside the kernel source itself.
-# Strong provider archives (sheng platform power, native display) simply
-# override them. See the patch header for the full rationale.
+# native-hook-defaults stays: Xcode 26.2's ld-prime (ld-1230.1) rejects weak
+# undefined symbols in -static kernel links regardless of the xnu version, so
+# the hooks ArmCpu probes with weak_import keep their weak default definitions
+# inside the kernel source. Strong provider archives (native display, sheng
+# platform power) simply override them. See the patch header.
 native-hook-defaults.patch

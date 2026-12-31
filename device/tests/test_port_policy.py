@@ -40,37 +40,35 @@ if __name__ == "__main__":
 class KernelPatchSeriesOrderTests(unittest.TestCase):
     board = tomllib.loads((ROOT / "board.toml").read_text(encoding="utf-8"))
 
-    """The device series must run before the os series.
+    """iOS 27.2 route guards (2026-12-31 pivot from ipados-17.7.11-21H461).
 
-    The os profile's zzz-boot-progress.patch is authored against the
-    SHENG-shifted bsd/kern/bsd_init.c: its :773 hunk context is the
-    XNU_SHENG_PMGR block that sheng-platform-power.patch inserts. With the
-    stock ordering (device last) git apply rejects zzz and every kernel
-    build dies in patches.prepare().
+    The 24A446 profile runs xnu-12377.121.6 (arm64e, 4K hardware pages) via the
+    arm64e arch layer. Its zzz-boot-progress patch is authored against the
+    UNSHIFTED bsd/kern/bsd_init.c, so the 17.7.11-era vendored
+    sheng-platform-power patch must stay OUT of the device series - applying it
+    would shift bsd_init.c and break the 12377 zzz hunks. native-hook-defaults
+    stays for every xnu version built with Xcode 26.2's ld-prime.
     """
 
-    def test_device_series_runs_before_os_series(self):
-        series = self.board["kernel"]["patch_series"]
+    def test_os_profile_is_the_27x_kernel_line(self):
+        self.assertEqual(self.board["board"]["os_profile"], "ipados-27.0.1-24A446")
+        self.assertEqual(self.board["package"]["defconfig"],
+                         {"ipados-27.0.1-24A446": "onyx_defconfig"})
+
+    def test_patch_series_keeps_the_four_layers(self):
         self.assertEqual(
-            series,
+            self.board["kernel"]["patch_series"],
             ["arch:patches/xnu/series", "soc:patches/xnu/series",
-             "device:patches/xnu/series", "os:patches/xnu/series"],
-            "device series must precede the os series or zzz-boot-progress cannot apply")
+             "device:patches/xnu/series", "os:patches/xnu/series"])
 
-    def test_sheng_platform_power_is_vendored_byte_identical(self):
-        import hashlib
-        vendored = ROOT / "patches/xnu/sheng-platform-power.patch"
-        upstream = ROOT / "../UniXNU/patches/xnu/sheng-platform-power.patch"
-        self.assertTrue(vendored.is_file(), "patches/xnu/series needs sheng-platform-power.patch")
-        self.assertEqual(
-            hashlib.sha256(vendored.read_bytes()).hexdigest(),
-            hashlib.sha256(upstream.read_bytes()).hexdigest(),
-            "vendored sheng patch drifted from upstream UniXNU/patches/xnu")
-
-    def test_series_first_entry_is_the_sheng_patch(self):
-        lines = [line.strip() for line in (ROOT / "patches/xnu/series").read_text().splitlines()
-                 if line.strip() and not line.startswith("#")]
-        self.assertEqual(lines[0], "sheng-platform-power.patch")
+    def test_sheng_platform_power_is_gone_from_the_device_series(self):
+        entries = [line.strip() for line in (ROOT / "patches/xnu/series").read_text().splitlines()
+                   if line.strip() and not line.startswith("#")]
+        self.assertNotIn("sheng-platform-power.patch", entries,
+                         "the 12377 zzz-boot-progress context is the unshifted "
+                         "bsd_init.c; the vendored sheng patch would break it")
+        self.assertFalse((ROOT / "patches/xnu/sheng-platform-power.patch").exists(),
+                         "the vendored 17.7.11 sheng patch must not linger")
 
     def test_native_hook_defaults_patch_is_in_the_series(self):
         # Xcode 26.2 ld-prime rejects weak undefined symbols in -static kernel
@@ -87,5 +85,5 @@ class KernelPatchSeriesOrderTests(unittest.TestCase):
     def test_sheng_block_is_compile_time_dead_in_onyx_defconfig(self):
         text = (ROOT / "configs/onyx_defconfig").read_text()
         self.assertNotIn("XNU_SHENG_PMGR", text,
-                         "sheng must stay undefined on onyx: the vendored patch exists "
-                         "to satisfy zzz context, not to enable sheng platform code")
+                         "sheng must stay undefined on onyx: no patch may enable "
+                         "sheng platform code on this board")

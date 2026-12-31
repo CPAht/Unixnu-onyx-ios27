@@ -21,18 +21,21 @@ re-verifies it on this device.
 The peer repo's device proof ran through the **K90 route** (`annibalemetal.m`
 + AnnibaleGPU MSM-shaped, XNU 12377.121.6 / iOS 26.6.2). This port boots
 XNU through the **UEFI handoff** (BootShim → SEC → DXE → DarwinBoot → XNU,
-os_profile `ipados-17.7.11-21H461`). The GPU driver code is boot-chain
-independent, but the kernel ABI is not.
+os_profile `ipados-27.0.1-24A446`, corrected 2026-12-31 from the provisional
+`ipados-17.7.11-21H461` - the target is iOS 27.2 and no upstream profile pins
+the exact 27.2 build yet). The GPU driver code is boot-chain independent.
 
-### Top integration risk: kernel ABI drift
+### Kernel ABI alignment (2026-12-31 correction)
 
-The proven drivers were built and debugged against **XNU 12377 (iOS 26.6.2)**;
-this port's kernel is **iOS 17.7.11**. IOKit GPU interfaces (IOGPU, IOAccel
-family, Annibale MSM shape) drift between those generations. The drivers must
-be **ported, not copied**: every 12377-only symbol/interface used by
-`bsd/dev/adreno8` and the AnnibaleGPU driver needs a 17.7.11 mapping or a
-shim, recorded one by one in the patch series. The peer repo's diag46–56 fixes
-describe behaviour of the 12377 build; they inform but do not transfer.
+The 27.x pivot puts this port's kernel on **xnu-12377.121.6** - the SAME
+kernel generation the proven drivers were built and debugged against
+(XNU 12377 / iOS 26.6.2, arm64e). The "IOKit GPU ABI drift" risk recorded
+for the 17.7.11 route is GONE: the drivers transfer with per-build deltas
+only (26.6.2 vs 27.x IOKit minor revisions), not a generation port. The
+remaining work is the onyx hardware adaptation (SM8735 vs K90's SM8475
+platform code), which was always the real scope. The arm64e arch layer
+matches the drivers' proven ABI; the 4K hardware page configuration is
+unchanged by the pivot.
 
 ### Stage mapping
 
