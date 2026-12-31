@@ -52,9 +52,9 @@ class KernelPatchSeriesOrderTests(unittest.TestCase):
     """
 
     def test_os_profile_is_the_27x_kernel_line(self):
-        self.assertEqual(self.board["board"]["os_profile"], "ipados-27.0.1-24A446")
+        self.assertEqual(self.board["board"]["os_profile"], "ios-27.2-24B119")
         self.assertEqual(self.board["package"]["defconfig"],
-                         {"ipados-27.0.1-24A446": "onyx_defconfig"})
+                         {"ios-27.2-24B119": "onyx_defconfig"})
 
     def test_patch_series_keeps_the_four_layers(self):
         self.assertEqual(

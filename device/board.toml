@@ -9,13 +9,14 @@ example = false
 name = "onyx"
 soc = "SM8735"
 soc_source = "sm8735"
-os_profile = "ipados-27.0.1-24A446"
-# Target is iOS 27.2. No upstream profile pins the exact 27.2 build (24Bxxx)
-# yet; 24A446 is the 27.x kernel line the port targets (xnu-12377.121.6,
-# arm64e, 4K hardware pages) and the profile itself notes it moves to the
-# Darwin 26 tag when Apple publishes the source. Kernel-generation match with
-# the K90-proven adreno8/AnnibaleGPU drivers (XNU 12377) removes the IOKit GPU
-# ABI drift risk that the 17.7.11 route carried.
+os_profile = "ios-27.2-24B119"
+# Target: iOS 27.2 on this iPhone (onyx). The device-authored profile
+# (UniXNU/profiles/os/ios-27.2-24B119, the houji pattern of injecting a device
+# profile into the local UniXNU checkout) is built from the local
+# iPhone18,3_27.2_24B119 restore image: ApChipID 0x8150, ApBoardID 0x08,
+# DeviceClass v57ap, kernelcache.release.v57. Same xnu-12377.121.6 source line
+# as the ipados-27.0.1 sibling (Darwin 26 source unpublished), so the kernel
+# generation still matches the K90-proven adreno8/AnnibaleGPU drivers.
 description = "Redmi Turbo 4 Pro"
 kit = "onyx"
 
@@ -39,7 +40,7 @@ archives = [
   "build-libpthread-kernel.py",
   "build-fileset-release-reference.py --tree . --lto",
 ]
-config_fragments = ["arch:configs/common.config", "soc:configs/sm8735.config", "os:configs/ipados.config"]
+config_fragments = ["arch:configs/common.config", "soc:configs/sm8735.config", "os:configs/ios.config"]
 # arch: resolves to profiles/arch/arm64e (the 24A446 profile default): its
 # patches/xnu/series (100 patches) targets the xnu-12377.121.6 kernel line.
 # The device series keeps only native-hook-defaults (Xcode 26.2 ld-prime
@@ -78,6 +79,12 @@ packages = [
 # FDF/DSC that lost a module this port already paid for. Skipped, with a message,
 # when no firmware checkout is named: `unixnu package --dry-run` runs it without one.
 preflight = ["scripts/check-firmware-inputs.py"]
+
+[ipsw]
+# Machine-local restore image (matches the profile's [ipsw]); the Apple URL
+# replaces it when the profile moves hosts. Components land in
+# out/ipsw/24B119/ with sha256 records.
+url = "/Users/ht/Downloads/iPhone18,3_27.2_24B119_Restore (1).ipsw"
 
 [bootimg]
 # Firmware boot DTB selection is unresolved; never use the minimal ADT hardware DTS here.
@@ -133,7 +140,7 @@ kernel_args = ["-v", "serial=3"]
 unixnu = "../UniXNU"
 
 [package.defconfig]
-"ipados-27.0.1-24A446" = "onyx_defconfig"
+"ios-27.2-24B119" = "onyx_defconfig"
 
 [payload.adt]
 chip_id = "207"
