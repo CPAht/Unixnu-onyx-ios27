@@ -1,0 +1,27 @@
+{
+  "gate": "stage 1 acceptance - display determinism",
+  "date": "2026-12-31",
+  "status": "device-verified",
+  "protocol": "same image, 3 consecutive boots (fastboot boot only, no partition writes), independent kprobe sink readback after each boot",
+  "image": {
+    "file": "onyx-0044-gopprobe.img",
+    "sha256": "922fc0c7f1e9e3a2c46fa46552688b463a9a9e8b4d0b41b84ec60ed27c4dcba7",
+    "fd_sha256": "58bc25b46943a3cdd5e5a25cf80a52b518bb27adbd8ba48fa35cfd4241e8ba95"
+  },
+  "runs": [
+    {"boot": 1, "fastboot_to_android_s": 209.0, "decode": "zero-error, ONYX-RAMLOG-8, gop facts + probe lines", "evidence": "evidence/stage1/ramlog-0044-gateboot1.txt"},
+    {"boot": 2, "note": "adb reboot bootloader slow (~2 min) + USB re-enumeration delay; fastboot boot itself clean", "decode": "zero-error, identical payload", "evidence": "evidence/stage1/ramlog-0044-gateboot2.txt"},
+    {"boot": 3, "note": "android back before polling noticed it", "decode": "zero-error, identical payload", "evidence": "evidence/stage1/ramlog-0044-gateboot3.txt"}
+  ],
+  "result": {
+    "payload_bit_identical_across_3_boots": true,
+    "gop_facts_every_boot": "fb=0xFC800000 size=0xD89000 1280x2772 ppsl=1280 fmt=1 maxmode=1",
+    "probe_pattern_every_boot": "TL=red TR=green BL=blue BR=white frame=white bytes=[B,G,R,X]",
+    "visual_confirmation": "evidence/stage1/0044-probe-photo.jpg (panel shows the painted pattern and scout console text)"
+  },
+  "gate_verdict": {
+    "display_determinism_3_cold_boots": "PASS",
+    "panel_visible_firmware_output": "PASS (photo evidence)",
+    "qr_log_exporter": "PLANNED - not yet implemented in onyxPkg; firmware log export currently via ramoops sink channel"
+  }
+}

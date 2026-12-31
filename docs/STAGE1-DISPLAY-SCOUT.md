@@ -189,3 +189,24 @@ fb probe painted TL=red TR=green BL=blue BR=white frame=white bytes=[B,G,R,X]
   下一步（Step B）：实现 DPU v10 的 `EFI_GRAPHICS_OUTPUT_PROTOCOL` DXE，让菜单实际绘制的
   framebuffer 落在 `0xFC800000`、模式 1280×2772@32bpp/5120；首个 paint probe 同时验证
   像素字节序；`SRC_FORMAT` 原始值 `0x000237FF` 需对照 sm8735 DPU catalog 解释。
+
+---
+
+## 六点二、阶段 1 验收门：3 次 boot 显示确定性（2026-12-31，device-verified）
+
+同一镜像（`onyx-0044-gopprobe.img`，`922fc0c7…`，FD `58bc25b4…`）连续 3 次
+`fastboot boot`，每次 boot 后独立回读 sink：
+
+| boot | 回 Android | 解码 | payload |
+|---|---|---|---|
+| 1 | fb+209.0s | 零误差 | GOP 事实 + probe 行 |
+| 2 | 约 +458s（reboot bootloader 慢 + USB 重枚举延迟，boot 本身干净） | 零误差 | 与 boot1 逐位一致 |
+| 3 | 约 +566s（Android 先于轮询已回来） | 零误差 | 与 boot1/2 逐位一致 |
+
+- 三次 payload **逐位一致**（`ramlog-0044-gateboot{1,2,3}.txt`）：每次 boot 的 GOP 事实
+  （fb `0xFC800000`、size `0xD89000`、1280×2772、ppsl 1280、fmt=1）与 probe 图案
+  （TL=红/TR=绿/BL=蓝/BR=白）完全相同 → 显示路径确定性成立。
+- 面板可见性：`0044-probe-photo.jpg`。
+- **验收门判定**：显示确定性 3/3 通过；QR 日志导出器在 onyxPkg 尚未实现（planned），
+  当前固件日志导出走 ramoops sink 通道。
+- **阶段 1 完成**。下一步：阶段 2（Format-2 设备仓库骨架）。
