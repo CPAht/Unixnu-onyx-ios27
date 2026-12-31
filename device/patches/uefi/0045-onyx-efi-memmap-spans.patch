@@ -1,0 +1,226 @@
+# onyx port 0045: EFI memory map spans into the sink (stage 3 evidence)
+#
+# Scope: OnyxDisplayScoutDxe.c only - the sink magic becomes ONYX-RAMLOG-9;
+#   ONYX_SINK_PAYLOAD_MAX rises 1500 -> 1800 (tag 44 + 1800 still fits the
+#   1984-byte read window under the 2048 copy stride); the scout gains
+#   DumpMemoryMap(): a two-call GetMemoryMap, descriptors of the memory-like
+#   types (0-10, 13, 14) merged into contiguous DRAM spans, MMIO descriptors
+#   only counted, spans under 2 MiB folded into a "small" counter and the
+#   span list capped at 18 entries, then a summary line
+#   "mm total=%u spans=%u small=%u mmio=%u (%lu MiB)". The dump path calls it
+#   after the GOP/probe section, before SinkFlush.
+# Why: stage 3 fills the DTS memory@0 placeholder from UEFI-side evidence
+#   only - board policy forbids the static stock-DTB zeros and the Android
+#   /proc/iomem capture (20 fragmented bands, 15.23 GiB) is the post-firmware
+#   picture that cannot say which spans SEC/DXE own. The firmware's own map
+#   is the authority; its merged spans line up against the iomem bands for
+#   the fill decision.
+# Limits: the map is read in DXE before ExitBootServices (the ADT generator
+#   sees the same layout through the firmware handoff, not this dump); no
+#   claim that UEFI ownership equals kernel-safe ranges - the correlation
+#   happens on the host, recorded in porting.toml's memory area.
+diff --git a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+index 9ec51261c4e110a9353d8dc1d3b02d63301688c0..8c6e7188a49d2125371cb965494ef97710ed9111 100644
+--- a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
++++ b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+@@ -118,6 +118,14 @@
+     resolution at the same time (a wrong stride skews the frame). The dump
+     path stall becomes 12 s so the pattern is photographable before the
+     console repaints; the sink magic becomes ONYX-RAMLOG-8.
++  - 0045 (stage 3 evidence): the DTS memory@0 placeholder may only be filled
++    from UEFI-side memory evidence, and the Android /proc/iomem view (20
++    fragmented bands, 15.23 GiB) is the post-firmware picture. The scout now
++    calls GetMemoryMap and merges the memory-like descriptor types (0-10, 13,
++    14) into contiguous DRAM spans, which go into the sink; MMIO descriptors
++    only count toward a summary line. The payload budget rises to 1800 B and
++    the read window to 1984 B so the spans survive the 64-copy vote; the
++    sink magic becomes ONYX-RAMLOG-9.
+ 
+   v2 (patch 0031) proved the safe-read ordering: the DISP_CC GDSCR status
+   registers can be read with the domain collapsed, and every MDSS access is
+@@ -157,6 +165,7 @@
+ #include <Library/BaseMemoryLib.h>
+ #include <Library/DebugLib.h>
+ #include <Library/IoLib.h>
++#include <Library/MemoryAllocationLib.h>
+ #include <Library/PrintLib.h>
+ #include <Library/UefiBootServicesTableLib.h>
+ #include <Library/UefiDriverEntryPoint.h>
+@@ -186,8 +195,8 @@
+ // of the FDT is "nomap" - unmapped in the kernel linear map, so kprobe reads
+ // of it fault back as zero regardless of what is stored there.
+ //
+-#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-8"
+-#define ONYX_SINK_PAYLOAD_MAX   1500
++#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-9"
++#define ONYX_SINK_PAYLOAD_MAX   1800
+ 
+ //
+ // 0042: the sink is stored as 16 identical copies per spot, ONYX_SINK_COPIES
+@@ -312,6 +321,155 @@
+       (UINT32)ONYX_SINK_COPIES
+       ));
+   }
++}
++
++//
++// 0045: the DRAM layout question. Stage 3 fills the DTS memory@0 placeholder
++// from UEFI-side evidence only, and the Android /proc/iomem capture (20
++// fragmented bands) is the post-firmware picture. GetMemoryMap runs here in
++// DXE; descriptors of the memory-like types (0-10, 13, 14) merge into
++// contiguous DRAM spans and go into the sink. Spans under 2 MiB are folded
++// into a count so the payload stays inside ONYX_SINK_PAYLOAD_MAX; MMIO
++// descriptors only add to the summary line.
++//
++STATIC
++VOID
++EmitSpan (
++  UINT64  Start,
++  UINT64  End,
++  UINTN   *Spans
++  )
++{
++  if (*Spans >= 18) {
++    return;
++  }
++
++  (*Spans)++;
++  SinkAppend ("mm ram 0x%lx-0x%lx (%lu MiB)\n", Start, End - 1, (End - Start) >> 20);
++}
++
++STATIC
++BOOLEAN
++MemoryLikeType (
++  UINT32  Type
++  )
++{
++  return (BOOLEAN)((Type <= 10) || (Type == 13) || (Type == 14));
++}
++
++STATIC
++VOID
++DumpMemoryMap (
++  VOID
++  )
++{
++  UINTN                  MapSize;
++  UINTN                  MapKey;
++  UINTN                  DescSize;
++  UINT32                 DescVersion;
++  EFI_MEMORY_DESCRIPTOR  *Map;
++  EFI_STATUS             Status;
++  UINTN                  Offset;
++  EFI_MEMORY_DESCRIPTOR  *Desc;
++  BOOLEAN                InSpan;
++  UINT64                 SpanStart;
++  UINT64                 SpanEnd;
++  UINTN                  Spans;
++  UINTN                  Small;
++  UINTN                  TotalDescs;
++  UINTN                  MmioDescs;
++  UINT64                 MmioBytes;
++
++  MapSize = 0;
++  Status  = gBS->GetMemoryMap (&MapSize, NULL, &MapKey, &DescSize, &DescVersion);
++  if ((Status != EFI_BUFFER_TOO_SMALL) || (DescSize == 0)) {
++    DEBUG ((DEBUG_ERROR, ONYX_SCOUT_PREFIX "mm size query failed Status=0x%lx\n", (UINT64)Status));
++    SinkAppend ("mm size query failed Status=0x%lx\n", (UINT64)Status);
++    return;
++  }
++
++  MapSize += DescSize * 8;
++  Status   = gBS->AllocatePool (EfiBootServicesData, MapSize, (VOID **)&Map);
++  if (EFI_ERROR (Status)) {
++    DEBUG ((DEBUG_ERROR, ONYX_SCOUT_PREFIX "mm alloc failed Status=0x%lx\n", (UINT64)Status));
++    SinkAppend ("mm alloc failed Status=0x%lx\n", (UINT64)Status);
++    return;
++  }
++
++  Status = gBS->GetMemoryMap (&MapSize, Map, &MapKey, &DescSize, &DescVersion);
++  if (EFI_ERROR (Status)) {
++    DEBUG ((DEBUG_ERROR, ONYX_SCOUT_PREFIX "mm read failed Status=0x%lx\n", (UINT64)Status));
++    SinkAppend ("mm read failed Status=0x%lx\n", (UINT64)Status);
++    gBS->FreePool (Map);
++    return;
++  }
++
++  InSpan     = FALSE;
++  SpanStart  = 0;
++  SpanEnd    = 0;
++  Spans      = 0;
++  Small      = 0;
++  TotalDescs = 0;
++  MmioDescs  = 0;
++  MmioBytes  = 0;
++
++  for (Offset = 0; Offset + DescSize <= MapSize; Offset += DescSize) {
++    Desc = (EFI_MEMORY_DESCRIPTOR *)((UINT8 *)Map + Offset);
++    TotalDescs++;
++
++    if ((Desc->Type == EfiMemoryMappedIO) || (Desc->Type == EfiMemoryMappedIOPortSpace)) {
++      MmioDescs++;
++      MmioBytes += EFI_PAGES_TO_SIZE (Desc->NumberOfPages);
++      continue;
++    }
++
++    if (!MemoryLikeType (Desc->Type)) {
++      continue;
++    }
++
++    if (InSpan && (Desc->PhysicalStart == SpanEnd)) {
++      SpanEnd += EFI_PAGES_TO_SIZE (Desc->NumberOfPages);
++      continue;
++    }
++
++    if (InSpan) {
++      if ((SpanEnd - SpanStart) >= (2 << 20)) {
++        EmitSpan (SpanStart, SpanEnd, &Spans);
++      } else {
++        Small++;
++      }
++    }
++
++    SpanStart = Desc->PhysicalStart;
++    SpanEnd   = SpanStart + EFI_PAGES_TO_SIZE (Desc->NumberOfPages);
++    InSpan    = TRUE;
++  }
++
++  if (InSpan) {
++    if ((SpanEnd - SpanStart) >= (2 << 20)) {
++      EmitSpan (SpanStart, SpanEnd, &Spans);
++    } else {
++      Small++;
++    }
++  }
++
++  SinkAppend (
++    "mm total=%u spans=%u small=%u mmio=%u (%lu MiB)\n",
++    (UINT32)TotalDescs,
++    (UINT32)Spans,
++    (UINT32)Small,
++    (UINT32)MmioDescs,
++    MmioBytes >> 20
++    );
++  DEBUG ((
++    DEBUG_ERROR,
++    ONYX_SCOUT_PREFIX "mm total=%u spans=%u small=%u mmio=%u\n",
++    (UINT32)TotalDescs,
++    (UINT32)Spans,
++    (UINT32)Small,
++    (UINT32)MmioDescs
++    ));
++  gBS->FreePool (Map);
+ }
+ 
+ //
+@@ -686,6 +844,10 @@
+     }
+   }
+ 
++  //
++  // 0045: the UEFI view of DRAM, merged into spans, straight into the sink.
++  //
++  DumpMemoryMap ();
+   SinkFlush ();
+ 
+   //

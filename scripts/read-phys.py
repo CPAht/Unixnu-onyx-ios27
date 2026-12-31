@@ -47,14 +47,14 @@ CHUNK = 64
 ROUND_CHUNKS = 10  # 640 B per trace event: the trace line buffer is one 4K page
 ROUND_BYTES = CHUNK * ROUND_CHUNKS
 
-MAGIC = b'ONYX-RAMLOG-8'
-SPOT_READ = 1024  # tag (44) + payload 966 (0044) with margin, < stride 2048
+MAGIC = b'ONYX-RAMLOG-A'
+SPOT_READ = 1984  # tag (44) + payload up to 1800 (0045), < stride 2048
 COPY_STRIDE = 2048
-COPIES = 16
+COPIES = 32
 MARKER_MAGIC = b'ONYX-P0040'
 MARKER_READ = 128
 EVIDENCE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                        '..', 'evidence', 'ramlog-0044.txt')
+                        '..', 'evidence', 'ramlog-0046.txt')
 
 # Same order as mSinkSpots[] in OnyxDisplayScoutDxe.c (patch 0039..0042).
 SPOTS = [
@@ -147,6 +147,11 @@ def scan() -> int:
         per_spot.append((idx, addr, name, keep))
         print(f'spot {idx} 0x{addr:08x} {name:16s} read {len(keep)} copies')
 
+    # 0045 note: per-copy bit loss is too high for any exact per-copy prefix
+    # match (a 12-byte prefix has ~50 one-bits; at ~41% loss no copy survives
+    # exactly), so freshness filtering by exact bytes is impossible - the
+    # pooled vote over all 64 copies stays the decode path. Stability is
+    # judged by re-reading (cross-scan agreement of the decoded payload).
     n = len(per_spot) * COPIES
     threshold = max(1, n * 12 // 64)
     counts = [[0] * 8 for _ in range(SPOT_READ)]
@@ -167,7 +172,6 @@ def scan() -> int:
             if c >= threshold:
                 v |= 1 << bit
         dec[i] = v
-    ambiguous = sum(v for k, v in enumerate(hist) if 0 < k < threshold - 4 or threshold - 4 <= k < threshold)
     print(f'pooled {n} copies, threshold {threshold}, histogram '
           + ' '.join(f'{k}:{v}' for k, v in enumerate(hist) if v))
     lines.append(f'== pooled {n} copies, threshold {threshold} ==')

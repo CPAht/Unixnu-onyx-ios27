@@ -1,0 +1,43 @@
+# onyx port 0046: 32 sink copies per spot
+#
+# Scope: OnyxDisplayScoutDxe.c only - the sink magic becomes ONYX-RAMLOG-A
+#   and ONYX_SINK_COPIES doubles 16 -> 32 (payload unchanged at 1800; the
+#   2 KiB stride stays inside every spot gap).
+# Why: 0045's 1800-byte payload decoded the mm summary correctly (the screen
+#   DEBUG line and the decoded "mm total=72 spans=8 small=4 mmio=0" agree)
+#   but corrupted span digits - the decoded 8 spans summed to ~1181 MiB with
+#   no 13 GiB high-region span, against a 15.23 GiB device. Doubling the
+#   vote count halves the per-bit error probability; three consecutive
+#   readbacks of 0045 were bit-identical, so the loss is fixed per boot and
+#   more copies is the lever.
+# Limits: span text below 2 MiB is still folded into "small"; the map is
+#   read in DXE before ExitBootServices; no kernel-safety claim.
+diff --git a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+index 8c6e7188a49d2125371cb965494ef97710ed9111..8ede83a76230ed57cb0042d0a77fefe20d34c366 100644
+--- a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
++++ b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c
+@@ -195,7 +195,7 @@
+ // of the FDT is "nomap" - unmapped in the kernel linear map, so kprobe reads
+ // of it fault back as zero regardless of what is stored there.
+ //
+-#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-9"
++#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-A"
+ #define ONYX_SINK_PAYLOAD_MAX   1800
+ 
+ //
+@@ -206,7 +206,14 @@
+ // their set bits), so the reader combines all 16 copies with a bitwise OR;
+ // a bit that survives in at least one copy is recovered exactly.
+ //
+-#define ONYX_SINK_COPIES        16
++// 0046: 0045's 1800-byte payload at 16 copies decoded the mm summary but
++// corrupted span digits (the 13 GiB high span vanished from the decoded
++// list), so the copy count doubles: 32 copies per spot (4 spots = 128
++// votes), which halves the per-bit error probability while keeping the 2 KiB
++// stride inside every spot gap (0x70000). The magic becomes ONYX-RAMLOG-A so
++// a stale 0045 line can never pass for a 0046 reading.
++//
++#define ONYX_SINK_COPIES        32
+ #define ONYX_SINK_COPY_STRIDE   2048
+ 
+ //

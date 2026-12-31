@@ -79,6 +79,8 @@ SERIES = [
     '0042-onyx-sink-16-copies.patch',
     '0043-onyx-pipe-format-regs.patch',
     '0044-onyx-gop-facts-and-byte-order-probe.patch',
+    '0045-onyx-efi-memmap-spans.patch',
+    '0046-onyx-sink-32-copies.patch',
 ]
 
 # Apply tree per patch. M = Mu-Silicium checkout at the baseline commit (the
@@ -124,6 +126,8 @@ TARGETS = {
     '0042-onyx-sink-16-copies.patch': 'M',
     '0043-onyx-pipe-format-regs.patch': 'M',
     '0044-onyx-gop-facts-and-byte-order-probe.patch': 'M',
+    '0045-onyx-efi-memmap-spans.patch': 'M',
+    '0046-onyx-sink-32-copies.patch': 'M',
 }
 
 # The port's Mu checkout, resolved the way tests/test_accept_firmware.py does
@@ -1270,7 +1274,7 @@ class GopPaintProbeTests(unittest.TestCase):
 
     def test_live_tree_matches(self):
         body = (MU / 'Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c').read_text()
-        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-8"', body)
+        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-A"', body)
         self.assertIn('gBS->LocateProtocol (&gEfiGraphicsOutputProtocolGuid', body)
         self.assertIn('fb probe painted TL=red TR=green BL=blue BR=white frame=white bytes=[B,G,R,X]', body)
         self.assertIn('OnyxScoutMark (6, "ONYX-P0044 SCOUT-FB-PROBE\\n");', body)
@@ -1279,6 +1283,81 @@ class GopPaintProbeTests(unittest.TestCase):
         self.assertIn('gBS->Stall (12 * 1000 * 1000);', body)
         self.assertEqual(body.count('gBS->Stall (2 * 1000 * 1000)'), 1)
         self.assertEqual(body.count('gBS->Stall (12 * 1000 * 1000)'), 1)
+
+
+class MemMapSpanTests(unittest.TestCase):
+    """0045: EFI memory map spans in the sink (stage 3 evidence).
+
+    The DTS memory@0 placeholder may only be filled from UEFI-side memory
+    evidence; the scout's GetMemoryMap dump merges memory-like descriptor
+    types into contiguous spans and records them through the 64-copy channel,
+    lined up against the Android /proc/iomem bands.
+    """
+
+    PATCH = '0045-onyx-efi-memmap-spans.patch'
+    SCOUT = 'Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c'
+
+    def test_payload_budget_and_magic(self):
+        text = patch_text(self.PATCH)
+        self.assertIn('-#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-8"', text)
+        self.assertIn('+#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-9"', text)
+        self.assertIn('-#define ONYX_SINK_PAYLOAD_MAX   1500', text)
+        self.assertIn('+#define ONYX_SINK_PAYLOAD_MAX   1800', text)
+        self.assertIn('+#include <Library/MemoryAllocationLib.h>', text)
+
+    def test_map_dump_shape(self):
+        body = '\n'.join(added_source(self.PATCH, self.SCOUT))
+        self.assertIn('gBS->GetMemoryMap (&MapSize, NULL, &MapKey, &DescSize, &DescVersion);', body)
+        self.assertIn('gBS->AllocatePool (EfiBootServicesData, MapSize, (VOID **)&Map);', body)
+        self.assertIn('return (BOOLEAN)((Type <= 10) || (Type == 13) || (Type == 14));', body)
+        self.assertIn('SinkAppend ("mm ram 0x%lx-0x%lx (%lu MiB)', body)
+        self.assertIn('"mm total=%u spans=%u small=%u mmio=%u (%lu MiB)', body)
+        self.assertIn('(2 << 20)', body)
+        self.assertIn('gBS->FreePool (Map);', body)
+
+    def test_dump_path_calls_it_before_flush(self):
+        body = '\n'.join(added_source(self.PATCH, self.SCOUT))
+        self.assertIn('DumpMemoryMap ();', body)
+        live = (MU / 'Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c').read_text()
+        self.assertLess(live.index('DumpMemoryMap ();'), live.rindex('SinkFlush ();'))
+
+    def test_live_tree_matches(self):
+        body = (MU / 'Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c').read_text()
+        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-A"', body)
+        self.assertIn('#define ONYX_SINK_PAYLOAD_MAX   1800', body)
+        self.assertIn('DumpMemoryMap ();', body)
+        self.assertNotIn('ONYX-RAMLOG-8"', body)
+
+
+class SinkThirtyTwoCopiesTests(unittest.TestCase):
+    """0046: double the sink copies - 0045's 16-copy vote corrupted span digits.
+
+    The decoded mm spans summed to ~1181 MiB with the 13 GiB high-region span
+    missing while the authoritative screen line said total=72 spans=8; three
+    consecutive readbacks were bit-identical, so the loss is fixed per boot
+    and the copy count is the lever. 32 copies per spot = 128 votes at the
+    same 12/64-ratio threshold, magic ONYX-RAMLOG-A.
+    """
+
+    PATCH = '0046-onyx-sink-32-copies.patch'
+    SCOUT = 'Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c'
+
+    def test_patch_doubles_copies(self):
+        text = patch_text(self.PATCH)
+        self.assertIn('-#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-9"', text)
+        self.assertIn('+#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-A"', text)
+        self.assertIn('-#define ONYX_SINK_COPIES        16', text)
+        self.assertIn('+#define ONYX_SINK_COPIES        32', text)
+        self.assertNotIn('PAYLOAD_MAX', text.split('diff --git')[1].split('@@')[0])
+
+    def test_live_tree_matches(self):
+        body = (MU / 'Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c').read_text()
+        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-A"', body)
+        self.assertIn('#define ONYX_SINK_COPIES        32', body)
+        self.assertIn('#define ONYX_SINK_PAYLOAD_MAX   1800', body)
+        self.assertIn('DumpMemoryMap ();', body)
+
+
 
 class UefiSeriesTests(unittest.TestCase):
     def test_series_list_is_exactly_the_reviewed_one(self):
@@ -1603,8 +1682,8 @@ class RamoopsTailSinkTests(unittest.TestCase):
 
     def test_live_tree_matches(self):
         body = (MU / 'Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c').read_text()
-        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-8"', body)
-        self.assertIn('#define ONYX_SINK_PAYLOAD_MAX   1500', body)
+        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-A"', body)
+        self.assertIn('#define ONYX_SINK_PAYLOAD_MAX   1800', body)
         self.assertEqual(body.count('  { 0x'), 4)
         self.assertNotIn('ONYX-RAMLOG-2', body)
         self.assertNotIn('ONYX_RAMLOG_ADDR', body)
@@ -1640,7 +1719,7 @@ class DispatchProgressMarkerTests(unittest.TestCase):
     def test_live_tree_matches(self):
         base = MU / 'Platforms/Xiaomi/onyxPkg/Drivers'
         scout = (base / 'OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c').read_text()
-        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-8"', scout)
+        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-A"', scout)
         self.assertIn('OnyxScoutMark (0, "ONYX-P0040 SCOUT-ENTRY\\n");', scout)
         entry = scout.index('OnyxScoutMark (0,')
         self.assertLess(entry, scout.index('OnyxScoutMark (1,'))
@@ -1701,8 +1780,8 @@ class SinkSixteenCopiesTests(unittest.TestCase):
 
     def test_live_tree_matches(self):
         body = (MU / 'Platforms/Xiaomi/onyxPkg/Drivers/OnyxDisplayScoutDxe/OnyxDisplayScoutDxe.c').read_text()
-        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-8"', body)
-        self.assertIn('#define ONYX_SINK_COPIES        16', body)
+        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-A"', body)
+        self.assertIn('#define ONYX_SINK_COPIES        32', body)
         self.assertIn('#define ONYX_SINK_COPY_STRIDE   2048', body)
         self.assertNotIn('ONYX-RAMLOG-6', body)
         self.assertNotIn('ONYX-RAMLOG-5', body)
@@ -1747,7 +1826,7 @@ class PipeFormatRegsTests(unittest.TestCase):
         self.assertIn('#define ONYX_SSPP_OUT_SIZE    0x0C', body)
         self.assertIn('#define ONYX_SSPP_SRC_YSTRIDE0 0x24', body)
         self.assertIn('#define ONYX_SSPP_SRC_FORMAT  0x30', body)
-        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-8"', body)
+        self.assertIn('#define ONYX_SINK_MAGIC         "ONYX-RAMLOG-A"', body)
         self.assertIn('scan complete (v5 6-reg)', body)
         self.assertNotIn('v4 2-reg', body)
 
