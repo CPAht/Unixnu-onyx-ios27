@@ -10,6 +10,11 @@ CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
 # (XNU_KERNEL_CHAINED_FIXUPS=0 default; prelink is attempted but non-blocking),
 # matching CheeseMashiro/UniXNU-peridot's hardware-verified bring-up.
 CONFIG_XNU_ARM64_16K_PAGES=y
+# 16 KiB CPU pages verify the stock 16 KiB CodeDirectory directly; the 4K
+# derived hash cache (native-4k-signature-hash-cache) stays OFF. The build
+# already defaults this to 0 in 16K mode (scripts/unixnu/kernel.py), the pin
+# here is explicit so the pair is auditable against onyx_4k_defconfig.
+CONFIG_XNU_NATIVE_CS_HASH_CACHE=n
 # Bring-up route (peridot): the prelink is a diagnostic; on failure the
 # standalone threaded-starts kernel is staged unchanged (native-only).
 CONFIG_XNU_PRELINK_NONBLOCKING=y

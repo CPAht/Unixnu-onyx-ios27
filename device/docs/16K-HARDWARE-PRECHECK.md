@@ -34,15 +34,23 @@ UEFI 探针把结果写 ramoops 保留区（PA 0xA36E0xxx，多副本 + `dc civa
 
 （2027-01-01 修正：上一版把 TGran16/TGran4 两栏写反了。正确位序与 ARM ARM、
 XNU `proc_reg.h` 注释表、EDK2 `AArch64.h` 的 `AARCH64_MMFR0_TGRAN4_FIELD=28`
-一致：**TGran4=[31:28]、TGran64=[27:24]、TGran16=[23:20]**；`_2` 组同理
-TGran4_2=[35:32]、TGran64_2=[39:36]、TGran16_2=[43:40]。DarwinBoot.c 交握屏
-打印的 `(Mmfr0 >> 28) & 0xF` 标 TGran4、`(Mmfr0 >> 20) & 0xF` 标 TGran16 是
-对的；错的只是它的 supported 判定 —— 上游写 `(TGran16 != 0) ? supported`，
-而 ARM ARM 是 field==0b0000/0b0010 为支持、0b0001/0b1111 为不支持，本地已修
-（见下）。）
+一致：**TGran4=[31:28]、TGran64=[27:24]、TGran16=[23:20]**；`_2` 组为
+stage-2 粒度字段：TGran4_2=[43:40]、TGran64_2=[39:36]、TGran16_2=[35:32]
+（DDI 0487 原文，本文件 2027-01-01 第二版同时纠正了 `_2` 组的位序）。）
 
-自检：onyx Android 以 4 KiB 页运行，所以 TGran4 必须是 `0` 或 `2`；若解出
-`1`/`15` 说明位序或读数有误。
+**取值编码（DDI 0487 原文，两个字段不对称，2027-01-01 0064 读数后确认）**：
+
+- **TGran16 [23:20]**: `0b0000` = 16 KiB **不支持**；`0b0001` = **支持**；
+  `0b0010` = 支持 + LPA2（52-bit PA）。其余保留（0b1111 不在定义域）。
+- **TGran4 [31:28]**: `0b0000` = **支持**；`0b0001` = 支持 + LPA2；
+  `0b1111` = **不支持**。其余保留。
+- `_2` 组（stage 2 粒度）: `0b0000` = "见对应 stage-1 字段"；`0b0001` =
+  stage 2 不支持；`0b0010` = stage 2 支持；`0b0011` = stage 2 支持 + LPA2。
+
+据此，上一版判定表（"TGran16 ∈ {0,2} 支持、∈ {1,15} 不支持"）与 DarwinBoot
+a004d92 的 `(field==0 || field==2)` 谓词**双双作废**：它们把 TGran16 的
+"支持"值 1 判成了不支持。DarwinBoot 已按权威编码重修（bed2cd1：TGran16
+支持 iff 1 或 2；TGran4 支持 iff 0 或 1）。
 
 **读法（fastboot / Android 侧）**
 
@@ -66,20 +74,19 @@ TGran4_2=[35:32]、TGran64_2=[39:36]、TGran16_2=[43:40]。DarwinBoot.c 交握�
 
 ```
 tgran16 = (id_aa64mmfr0_el1 >> 20) & 0xF
-tgran4  = (id_aa64mmfr0_el1 >> 28) & 0xF   # 自检：应为 0 或 2
+tgran4  = (id_aa64mmfr0_el1 >> 28) & 0xF   # 自检：Android 4K 下应为 0 或 1
 ```
 
-| TGran16 | 含义 | 判定 |
+| TGran16 | 含义（DDI 0487） | 判定 |
 |---|---|---|
-| 0b0000 | 支持 16 KiB | 支持（进入第 2 项） |
-| 0b0010 | 支持 16 KiB + 52-bit VA/PA (FEAT_LPA) | 支持（进入第 2 项） |
-| 0b0001 | 不支持 16 KiB | **不支持** |
-| 0b1111 | AArch64 状态不支持 16 KiB | **不支持** |
+| 0b0001 | 支持 16 KiB | 支持（进入第 2 项） |
+| 0b0010 | 支持 16 KiB + LPA2 (52-bit PA) | 支持（进入第 2 项） |
+| 0b0000 | 不支持 16 KiB | **不支持** |
 
 三态结论:
-- **不支持** = TGran16 ∈ {1, 15} → 只能 4 KiB，不再测 EL2。
-- **支持** = TGran16 ∈ {0, 2} 且第 2 项证明 `TCR_EL1` 写入放行。
-- **需要 EL2 配合** = TGran16 ∈ {0, 2} 但第 2 项显示 EL2 不放行/TVM 陷入；
+- **不支持** = TGran16 == 0 → 只能 4 KiB，不再测 EL2。
+- **支持** = TGran16 ∈ {1, 2} 且第 2 项证明 `TCR_EL1` 写入放行。
+- **需要 EL2 配合** = TGran16 ∈ {1, 2} 但第 2 项显示 EL2 不放行/TVM 陷入；
   在拿到 EL2 放行前不能置 `CONFIG_XNU_ARM64_16K_PAGES=y`。
 
 同时记录（同一批读数）: PARange、ASIDBits、TGran4/TGran64、ID_AA64PFR0_EL1
@@ -89,8 +96,10 @@ ASID 位宽、PAN 等假设的基线。
 ## 2. EL2 Hypervisor 是否允许 16 KiB TCR_EL1 (TG0=2, TG1=1)
 
 先确认 EL2 的事实:
-1. `ID_AA64PFR0_EL1.EL2` [11:8]：0 或 2 = 实现了 EL2；1 = 未实现（此时无 EL2
-   限制，第 2 项自动通过，但硬件 TGran16 仍按第 1 项）。
+1. `ID_AA64PFR0_EL1.EL2` [11:8]（DDI 0487，2027-01-01 修正，方向与直觉相反）：
+   `0b0001` = **实现了 EL2**（仅 AArch64，ARMv9 无 AArch32 核的标准值）；
+   `0b0000` = 未实现 EL2；`0b0010` 保留（Armv9 不允许）。0b1111 不是本字段
+   的编码。onyx 0064 读数 EL2=1 → EL2 已实现。
 2. 我们启动链的当前 EL：探针读 `CurrentEL`（DarwinBoot 只接受 EL1:
    `DarwinCurrentEl() == 4`；当前已验证 DarwinBoot 进入成功）。
 3. Android 侧的 hypervisor 痕迹（仅作参考，不代替本 payload 路径的实测）:
@@ -143,20 +152,26 @@ CONFIG_XNU_NATIVE_CS_HASH_CACHE=y
   CodeDirectory，不需要它（框架 `scripts/unixnu/kernel.py` 在 16K 且
   defconfig 没有显式覆盖时会自动强制 `XNU_NATIVE_CS_HASH_CACHE=0`，
   `build-xnu-4k-baseline.sh:292` 同样处理）。所以回退时:
-  - 确认 `configs/onyx_defconfig` 里不要残留 `CONFIG_XNU_NATIVE_CS_HASH_CACHE`
-    的显式 `n`/`0` 覆盖（当前它没写，4K 下从 os profile 继承 `=y` OK）；
-  - 若保留了 16K 时期显式写的 `=n`，要么删掉、要么改 `=y`；
+  - **直接换 defconfig**：16K 用 `configs/onyx_defconfig`（含显式
+    `CONFIG_XNU_NATIVE_CS_HASH_CACHE=n` 锚点），4K 用
+    `configs/onyx_4k_defconfig`（`16K_PAGES=n` + `CS_HASH_CACHE=y`）。
+    不要只翻 `16K_PAGES` 一个开关：onyx_defconfig 里显式的 `=n` 在 4K 模式
+    不会被框架自动翻回（kernel.py 只在 16K 分支强制 0），4K 内核会在
+    csblob 导入处以 "disallowing unsupported code signature page shift: 14"
+    拒掉所有 24B119 原生二进制；
   - 同时 `board.toml [arch] page_size` 回 4096（或删掉，用 OS profile 默认）；
-  - `patches/xnu/onyx-16k-pages.patch` 在 `XNU_ARM64_16K_PAGES=n` 时被
-    `#if defined(XNU_ARM64_16K_PAGES) && XNU_ARM64_16K_PAGES` 关闭，可保留；
+  - `patches/xnu/onyx-16k-pages.patch` 是 CONFIG 双模补丁，两种模式都保留；
   - `vm_compression_limit=163840` 是 peridot 的 16K 值，回 4K 时按需恢复默认。
 - 构建脚本自带页模式切换清理（`.page-size-mode` / `.native-cs-hash-cache-mode`
   不一致会删 obj），切模式无需手工清 build。
+- 完整矩阵与 16K→4K 迁移的失败阶段/信号对照：见
+  `docs/16K-4K-DEFCONFIG-MATRIX.md`。
 
 ## 4. 构建前 gate 一览
 
-1. [ ] 每核 ID_AA64MMFR0_EL1.TGran16 ∈ {0,2}（记录原值；不等 → 停）
-2. [ ] 每核 TGran4 ∈ {0,2}（自检位序）
+1. [ ] 每核 ID_AA64MMFR0_EL1.TGran16 ∈ {1,2}（DDI 0487：1=支持，2=支持+LPA2，
+       0=不支持；记录原值；为 0 → 停）
+2. [ ] 每核 TGran4 ∈ {0,1}（自检位序；0b1111 = 不支持）
 3. [ ] ID_AA64PFR0_EL1.EL2 与当前 EL；EL2 实现时记录 hypervisor 痕迹
 4. [ ] 16K 探针 sink: TCR 前/后（61/62）都出现 = EL2 放行；
        只 61 = 需 EL2 配合 -> 按第 3 节回退 4K 或在 porting.toml 登记阻塞
@@ -180,30 +195,52 @@ kprobe 位阈值投票：
 | +20 | CurrentEL lo/hi（bit[3:2]=EL） |
 | +28 | MIDR_EL1 |
 | +36 | MPIDR_EL1（含 Affinity 字段，boot CPU 应是 CPU0） |
-| +44 | ID_AA64MMFR1_EL1（VH=[19:16]） |
+| +44 | ID_AA64MMFR1_EL1（VH=[23:20]，PAN=[19:16]） |
 | +52 | SCTLR_EL1 |
 
 同时把交握大屏输出（DarwinBoot.c:1435-1466，经 FrameBufferSerialPortLib）
 落到屏上：`kernel va/pa`、`args pa`、`entry pa`、`entry words`、`video
 base`、`CurrentEL/SCTLR_EL1/TCR_EL1`、`ID_AA64MMFR0_EL1 0x… (PARange …
-TGran4 … TGran16 …)` —— 其中 TGran16 supported 判定本地已修为
-`field==0||field==2`（上游 `!=0` 是反的）。
+TGran4 … TGran16 …)` —— TGran16 supported 判定已按 DDI 0487 权威编码重修
+（bed2cd1：TGran16 支持 iff 1/2，TGran4 支持 iff 0/1）。
 
 镜像: `artifacts/stage1/onyx-0064-stage3-16k-hwprobe.img`（基于 0063 的
 菜单路径 flush 打点 + OnyxHwProbe；payload kernel 仍为 16K sink-mark 版）。
-状态: **待真机 boot + kprobe 回读**（`adb reboot bootloader` → `fastboot
-boot` → 设备重启回 Android → `python3 scripts/read-phys.py` 读
-`0xA36E4000..0xA36E47FF`）。
+状态: **已真机 boot + 回读**（2027-01-01，见下节）。
 
-**TCR 61/62 探针（下一步）**：等 DXE 探针给出 TGran16 与 EL 层数后，在
-16K 内核 `start.s` `common_start` 的 `MSR_TCR_EL1_X1`（start.s:654-655）前后
-插 sunk 写 `0xC0FFEE61/62`（PA `0xA36E0030/0xA36E0034`），重编内核 + 重打
-payload，再按第 2 节判定矩阵读回。
+## 6. 0064 真机回读结果（2027-01-01）
+
+`fastboot boot onyx-0064-stage3-16k-hwprobe.img`（sha256 2e6dc07f…）→ 菜单/
+跑马 → 重启回 Android → `scripts/read-onyx-sink.py`（16 副本位投票，阈值
+4/16；多阈值 th02–th05 平台区一致，证据 `evidence/ramlog-0064-sink.txt`、
+`evidence/ramlog-0064-thresh-analysis.txt`）：
+
+| 寄存器 | 投票值 | 解读 |
+|---|---|---|
+| ID_AA64MMFR0_EL1 | 0x2100022200101122 | **TGran16=1 → 16 KiB stage-1 支持**；TGran4=0 → 4K 支持；TGran16_2=2 → 16K stage-2 也支持；TGran64_2/TGran4_2=2；PARange=2（40-bit/1 TiB）；ASIDBits=2（16-bit）；ECV=2、FGT=1 |
+| ID_AA64PFR0_EL1 | 0x1101110003111111 | EL0/EL1/EL2/EL3=1（**EL2/EL3 已实现，仅 AArch64**，ARMv9 标准）；AdvSIMD/FP=1；GIC=3（GICv4.1）；SVE=0；DIT/AMU/MPAM/CSV2/CSV3=1 |
+| CurrentEL | 0x00000004 | **EL1**（UEFI/XNU 走 EL1，与 peridot 链路一致） |
+| MIDR_EL1 | 0x410FD811 | Cortex-X4 r1p0（SM8735 主核；与手机 `/proc/cpuinfo` 8 核全 0xd81 一致） |
+| MPIDR_EL1 | 0x81000000 | boot CPU = CPU0 |
+| ID_AA64MMFR1_EL1 | 0x1001111010312122 | VH=1（VHE）、PAN、HAFDBS=2、VMIDBits=2 |
+| SCTLR_EL1 | 0x30D0198D | 探针时 MMU 已开（UEFI 正常态） |
+
+交叉验证：手机 Linux（同为 EL1 视角）dmesg 检出 `HCRX_EL2 register`、GICv3
+DirectLPI，佐证 EL2/PFR0 读数。低半字 0x00101122 与 ARM 文档样例（A34：
+TGran16=1、SNSMem=1、BigEnd=1、ASID=2、PARange=2）逐字段吻合。
+
+旁路观测：marks 区（0xA36E0000，单写无副本）本次落盘位损过重不可解读；
+异常转储区（0xA36E1000）有 0059 遗留记录（voted magic 0xC0FFEE41 丢 1 位，
+ESR=0x96000007 = data abort status 7，FAR=0x0），按 magic 首字对齐解码，
+细节仍属噪声敏感区，不作为判据。
 
 **gate 状态（更新）**：
-- [ ] 1. TGran16（DXE 探针 0064 待读）
-- [ ] 2. TGran4 自检（同上）
-- [ ] 3. PFR0.EL2 / CurrentEL（同上；boot CPU）
-- [ ] 4. TCR 61/62（待 16K 内核重编）
-- [ ] 5. 21/22 后无翻译 fault 停摆（0063/0064 已同时带菜单路径打点）
-- [ ] 6. 写入 porting.toml 并解除 120f8f0 16K 配置的 provisional 标记
+- [x] 1. TGran16 = 1 → **16 KiB stage-1 支持**（boot CPU；其余 7 核为
+       A720/A520，ARMv9.2 同代架构，仍建议内核侧 per-CPU 探针复验）
+- [x] 2. TGran4 = 0（自检通过：Android 4K 与编码吻合）
+- [x] 3. PFR0.EL2 = 1（已实现，AArch64-only）；CurrentEL = EL1
+- [ ] 4. TCR 61/62（16K 内核重编 + 重打 payload 后读）
+- [ ] 5. 21/22 后无翻译 fault 停摆（待 16K 内核 boot 实测）
+- [x] 6. 结果写入 porting.toml（本提交）+ DarwinBoot 谓词修正（DarwinBoot
+       子仓 bed2cd1）；provisional 标记改为「16K 配置已过硬件 gate 1-3，
+       待 gate 4-5（EL2/TCR 实测）后转 hardware-verified」

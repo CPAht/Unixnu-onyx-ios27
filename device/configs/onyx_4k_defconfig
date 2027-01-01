@@ -1,0 +1,26 @@
+# onyx 4 KiB CPU fallback configuration (freeze unless the 16K TCR gate fails).
+# Pairs with board.toml [arch] page_size = 4096 and `--page-size 4k`.
+# Hardware basis (0064 OnyxHwProbe, 16-copy threshold vote): SM8735 /
+# Cortex-X4 ID_AA64MMFR0_EL1 = 0x2100022200101122 -> TGran16 [23:20] = 1
+# ("supported" per ARM ARM DDI 0487), TGran4 [31:28] = 0 (supported), so 4K
+# is a fallback for the EL2/TCR handoff gate, not a CPU-capability gate.
+CONFIG_XNU_SOURCE_CORECRYPTO14=y
+CONFIG_XNU_SOURCE_PTHREAD=y
+CONFIG_XNU_ARM_DT_PLATFORM=y
+CONFIG_XNU_ARMCPU=y
+CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
+# 4 KiB CPU pages (BCM2837 route): ARM_PGSHIFT=12, TCR_EL1 TG0=0 / TG1=2.
+# The onyx-16k-pages.patch is dual-mode (CONFIG-driven) and stays in the
+# series; the object tree is cleaned automatically when the mode flips.
+CONFIG_XNU_ARM64_16K_PAGES=n
+# REQUIRED in 4K mode: the stock 24B119 binaries carry 16 KiB CodeDirectory
+# hashes; native-4k-signature-hash-cache verifies each original 16 KiB block
+# and derives 4 KiB page digests for cs_validate_page. Unset defaults to 0
+# (build-xnu-4k-baseline.sh) and every stock binary is then rejected at
+# csblob import with "disallowing unsupported code signature page shift: 14".
+CONFIG_XNU_NATIVE_CS_HASH_CACHE=y
+# Bring-up route (peridot): the prelink is a diagnostic; on failure the
+# standalone threaded-starts kernel is staged unchanged (native-only).
+CONFIG_XNU_PRELINK_NONBLOCKING=y
+# CONFIG_XNU_NATIVE_UFS is not set
+# CONFIG_XNU_NATIVE_ADRENO is not set
