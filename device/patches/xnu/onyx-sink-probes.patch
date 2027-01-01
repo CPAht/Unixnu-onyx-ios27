@@ -1,0 +1,94 @@
+onyx sink probes (0065): TCR_EL1 handoff + CS page-shift rejection
+
+Device-only diagnostics. start.s records the 16K TCR_EL1 write
+(intended vs MRS readback) into the onyx sink before the MMU is on;
+ubc_subr.c records the "disallowing unsupported code signature page
+shift" rejection so a 4K kernel missing XNU_NATIVE_CS_HASH_CACHE=y is
+distinguishable from translation-fault stalls. No functional change.
+Sink map: 0xA36E5000 TCR (16x0x40), 0xA36E6000 CS reject (16x0x40),
+legacy 0xC0FFEE61/62 at 0xA36E0030/0xA36E0034.
+---
+--- a/osfmk/arm64/start.s
++++ b/osfmk/arm64/start.s
+@@ -673,7 +673,49 @@
+ 
+ 	// Set the translation control register.
+ 	MOV64	x1, TCR_EL1_BOOT
++	// onyx 0065 sink: TCR_EL1 probe. MMU is still off, so these are direct
++	// physical stores; dsb sy drains them. 16 copies x 0x40 at PA 0xA36E5000:
++	// +0 0xC0FFEE61 (reached before the TCR_EL1 write), +4/+8 the intended
++	// TCR_EL1_BOOT. Clobbers x0/x2/x6/x7/x9 - all dead between here and the
++	// TTBR setup below.
++	lsr		x7, x1, #32
++	mov		w9, #0xEE61
++	movk	w9, #0xC0FF, lsl #16
++	MOV64	x0, 0xA36E0030
++	str		w9, [x0]
++	dsb		sy
++	MOV64	x0, 0xA36E5000
++	mov		w6, #16
++Lonyx_tcr_sink_pre:
++	str		w9, [x0, #0]
++	str		w1, [x0, #4]
++	str		w7, [x0, #8]
++	dsb		sy
++	add		x0, x0, #0x40
++	sub		x6, x6, #1
++	cbnz	x6, Lonyx_tcr_sink_pre
+ 	MSR_TCR_EL1_X1
++	// onyx 0065 sink (continued): after the TCR_EL1 write, record 0xC0FFEE62
++	// and the MRS readback (+16/+20). If EL2 rejected or masked the granule
++	// fields, the readback differs from the intended value in the same
++	// 64-byte copy line.
++	mrs		x2, TCR_EL1
++	lsr		x9, x2, #32
++	mov		w7, #0xEE62
++	movk	w7, #0xC0FF, lsl #16
++	MOV64	x0, 0xA36E0034
++	str		w7, [x0]
++	dsb		sy
++	MOV64	x0, 0xA36E5000
++	mov		w6, #16
++Lonyx_tcr_sink_post:
++	str		w7, [x0, #12]
++	str		w2, [x0, #16]
++	str		w9, [x0, #20]
++	dsb		sy
++	add		x0, x0, #0x40
++	sub		x6, x6, #1
++	cbnz	x6, Lonyx_tcr_sink_post
+ 
+ 
+ 	/* Set up translation table base registers.
+--- a/bsd/kern/ubc_subr.c
++++ b/bsd/kern/ubc_subr.c
+@@ -374,6 +374,29 @@
+ 	    && !(PAGE_SHIFT == 12 && cd->pageSize == 14)
+ #endif
+ 	    ) {
++		// onyx 0065 sink: a 4 KiB kernel built without
++		// XNU_NATIVE_CS_HASH_CACHE=y rejects every stock binary here
++		// (pageSize 14) with no console output - previously indistinguishable
++		// from a translation-fault black screen. Record it: 16 copies x 0x40
++		// at PA 0xA36E6000, +0 0xC0FFEE81, +4 the rejected pageSize, +8 the
++		// kernel's PAGE_SHIFT, +12 0xC0FFEE82.
++		{
++			extern vm_offset_t ml_io_map(vm_offset_t phys_addr, vm_size_t size);
++			static vm_offset_t onyx_cs_sink;
++			if (onyx_cs_sink == 0) {
++				onyx_cs_sink = ml_io_map(0xA36E6000ULL, 0x400);
++			}
++			if (onyx_cs_sink != 0) {
++				for (int onyx_i = 0; onyx_i < 16; onyx_i++) {
++					volatile unsigned int *p =
++					    (volatile unsigned int *)(onyx_cs_sink + onyx_i * 0x40);
++					p[0] = 0xC0FFEE81;
++					p[1] = (unsigned int)cd->pageSize;
++					p[2] = (unsigned int)PAGE_SHIFT;
++					p[3] = 0xC0FFEE82;
++				}
++			}
++		}
+ 		printf("disallowing unsupported code signature page shift: %u\n", cd->pageSize);
+ 		return EBADEXEC;
+ 	}

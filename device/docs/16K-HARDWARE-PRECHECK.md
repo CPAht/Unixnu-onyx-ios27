@@ -240,6 +240,19 @@ ESR=0x96000007 = data abort status 7，FAR=0x0），按 magic 首字对齐解码
 - [x] 2. TGran4 = 0（自检通过：Android 4K 与编码吻合）
 - [x] 3. PFR0.EL2 = 1（已实现，AArch64-only）；CurrentEL = EL1
 - [ ] 4. TCR 61/62（16K 内核重编 + 重打 payload 后读）
+       —— **探针已就绪（0065）**：`patches/xnu/onyx-sink-probes.patch`
+       （device series 末位）在 `start.s` common_start 的 `MOV64 x1,
+       TCR_EL1_BOOT` 与 `MSR_TCR_EL1_X1` 之间插入 sink：16 副本×0x40 于
+       PA 0xA36E5000（+0 0xC0FFEE61 pre、+4/+8 意图 TCR 值、+12 0xC0FFEE62
+       post、+16/+20 MRS 回读），并保留 0xA36E0030/0xA36E0034 的单发
+       0xC0FFEE61/62。判定：61/62 都在 **且** +4/+8 == +16/+20 → EL2 未改
+       写 TG0=2/TG1=1；不一致或异常区有记录 → 回退 4K。镜像
+       `artifacts/stage1/onyx-0065-stage3-16k-tcrprobe.img`
+       （sha256 8c265407…，kernel ff8bf5f8…，payload kernel d77c0a46…）。
+       同时该补丁在 `bsd/kern/ubc_subr.c` 的 page-shift 拒载分支加了
+       0xC0FFEE81 sink（PA 0xA36E6000，ml_io_map 通道），使
+       docs/16K-4K-DEFCONFIG-MATRIX.md 的「4K 缺 CS_HASH_CACHE=y」失败形态
+       与翻译 fault 可区分。
 - [ ] 5. 21/22 后无翻译 fault 停摆（待 16K 内核 boot 实测）
 - [x] 6. 结果写入 porting.toml（本提交）+ DarwinBoot 谓词修正（DarwinBoot
        子仓 bed2cd1）；provisional 标记改为「16K 配置已过硬件 gate 1-3，
