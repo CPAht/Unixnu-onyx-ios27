@@ -28,13 +28,21 @@ UEFI 探针把结果写 ramoops 保留区（PA 0xA36E0xxx，多副本 + `dc civa
 | [3:0] | PARange | [35:32] | TGran4_2 |
 | [7:4] | ASIDBits | [39:36] | TGran64_2 |
 | [11:8] | BigEnd | [43:40] | TGran16_2 |
-| [15:12] | SNSMem | [31:28] | TGran16 |
+| [15:12] | SNSMem | [31:28] | **TGran4** |
 | [19:16] | BigEndEL0 | [27:24] | TGran64 |
-| [23:20] | TGran4 | | |
+| [23:20] | **TGran16** | | |
+
+（2027-01-01 修正：上一版把 TGran16/TGran4 两栏写反了。正确位序与 ARM ARM、
+XNU `proc_reg.h` 注释表、EDK2 `AArch64.h` 的 `AARCH64_MMFR0_TGRAN4_FIELD=28`
+一致：**TGran4=[31:28]、TGran64=[27:24]、TGran16=[23:20]**；`_2` 组同理
+TGran4_2=[35:32]、TGran64_2=[39:36]、TGran16_2=[43:40]。DarwinBoot.c 交握屏
+打印的 `(Mmfr0 >> 28) & 0xF` 标 TGran4、`(Mmfr0 >> 20) & 0xF` 标 TGran16 是
+对的；错的只是它的 supported 判定 —— 上游写 `(TGran16 != 0) ? supported`，
+而 ARM ARM 是 field==0b0000/0b0010 为支持、0b0001/0b1111 为不支持，本地已修
+（见下）。）
 
 自检：onyx Android 以 4 KiB 页运行，所以 TGran4 必须是 `0` 或 `2`；若解出
-`1` 说明位序/位移弄反了（XNU `proc_reg.h` 的 ASCII 注释表把 TGran4/TGran16
-两列标反，不要照抄注释）。
+`1`/`15` 说明位序或读数有误。
 
 **读法（fastboot / Android 侧）**
 
@@ -57,7 +65,8 @@ UEFI 探针把结果写 ramoops 保留区（PA 0xA36E0xxx，多副本 + `dc civa
 **解析与判定**
 
 ```
-tgran16 = (id_aa64mmfr0_el1 >> 28) & 0xF
+tgran16 = (id_aa64mmfr0_el1 >> 20) & 0xF
+tgran4  = (id_aa64mmfr0_el1 >> 28) & 0xF   # 自检：应为 0 或 2
 ```
 
 | TGran16 | 含义 | 判定 |
@@ -154,3 +163,47 @@ CONFIG_XNU_NATIVE_CS_HASH_CACHE=y
 5. [ ] 16K 探针 sink: 21/22 出现且后续不因翻译 fault 停摆（可选加早期
        console 或更细步骤标记）
 6. [ ] 结果写入 porting.toml（hardware facts / bring-up finding）
+
+## 5. 探针落地状态（2027-01-01）
+
+**DXE 硬件事实探针（0064）**：`OnyxHwProbe()`（DarwinBoot 本地叠加，在
+`DarwinBootEntry` 内调用）读取 `ID_AA64MMFR0_EL1 / ID_AA64PFR0_EL1 /
+CurrentEL / MIDR_EL1 / MPIDR_EL1 / ID_AA64MMFR1_EL1 / SCTLR_EL1`，以 16 份
+副本写入 PA `0xA36E4000`（stride 0x80，每份 64B，`dc civac` 刷出），回读用
+kprobe 位阈值投票：
+
+| 偏移 | 字段 |
+|---|---|
+| +0 | magic `0xC0FFEE71` |
+| +4 | ID_AA64MMFR0_EL1 lo/hi（TGran16=[23:20] @ bit 20..23，TGran4=[31:28]） |
+| +12 | ID_AA64PFR0_EL1 lo/hi（EL2=[11:8], EL1=[7:4], EL0=[3:0]） |
+| +20 | CurrentEL lo/hi（bit[3:2]=EL） |
+| +28 | MIDR_EL1 |
+| +36 | MPIDR_EL1（含 Affinity 字段，boot CPU 应是 CPU0） |
+| +44 | ID_AA64MMFR1_EL1（VH=[19:16]） |
+| +52 | SCTLR_EL1 |
+
+同时把交握大屏输出（DarwinBoot.c:1435-1466，经 FrameBufferSerialPortLib）
+落到屏上：`kernel va/pa`、`args pa`、`entry pa`、`entry words`、`video
+base`、`CurrentEL/SCTLR_EL1/TCR_EL1`、`ID_AA64MMFR0_EL1 0x… (PARange …
+TGran4 … TGran16 …)` —— 其中 TGran16 supported 判定本地已修为
+`field==0||field==2`（上游 `!=0` 是反的）。
+
+镜像: `artifacts/stage1/onyx-0064-stage3-16k-hwprobe.img`（基于 0063 的
+菜单路径 flush 打点 + OnyxHwProbe；payload kernel 仍为 16K sink-mark 版）。
+状态: **待真机 boot + kprobe 回读**（`adb reboot bootloader` → `fastboot
+boot` → 设备重启回 Android → `python3 scripts/read-phys.py` 读
+`0xA36E4000..0xA36E47FF`）。
+
+**TCR 61/62 探针（下一步）**：等 DXE 探针给出 TGran16 与 EL 层数后，在
+16K 内核 `start.s` `common_start` 的 `MSR_TCR_EL1_X1`（start.s:654-655）前后
+插 sunk 写 `0xC0FFEE61/62`（PA `0xA36E0030/0xA36E0034`），重编内核 + 重打
+payload，再按第 2 节判定矩阵读回。
+
+**gate 状态（更新）**：
+- [ ] 1. TGran16（DXE 探针 0064 待读）
+- [ ] 2. TGran4 自检（同上）
+- [ ] 3. PFR0.EL2 / CurrentEL（同上；boot CPU）
+- [ ] 4. TCR 61/62（待 16K 内核重编）
+- [ ] 5. 21/22 后无翻译 fault 停摆（0063/0064 已同时带菜单路径打点）
+- [ ] 6. 写入 porting.toml 并解除 120f8f0 16K 配置的 provisional 标记
