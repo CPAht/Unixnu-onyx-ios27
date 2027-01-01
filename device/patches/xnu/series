@@ -48,12 +48,12 @@ onyx-16k-pages.patch
 
 # onyx-sink-probes follows last: pure diagnostics on top of the 16K toggle.
 # start.s common_start records the TCR_EL1 write (intended TCR_EL1_BOOT in
-# x1 vs MRS readback) into 16 copies x 0x40 at PA 0xA36E5000 plus the legacy
-# 0xC0FFEE61/62 marks at PA 0xA36E0030/0xA36E0034 (docs/16K-HARDWARE-PRECHECK.md
+# x1 vs MRS readback) into 16 copies x 0x40 at PA 0xA3725000 plus the legacy
+# 0xC0FFEE61/62 marks at PA 0xA3720030/0xA3720034 (docs/16K-HARDWARE-PRECHECK.md
 # gate 4); MMU is off at both sites so the stores are direct physical.
 # bsd/kern/ubc_subr.c cs_validate_codedirectory records the "disallowing
 # unsupported code signature page shift" rejection (16 copies x 0x40 at PA
-# 0xA36E6000: magic 0xC0FFEE81, rejected pageSize, kernel PAGE_SHIFT, tail
+# 0xA3726000: magic 0xC0FFEE81, rejected pageSize, kernel PAGE_SHIFT, tail
 # 0xC0FFEE82) via ml_io_map - gate for the onyx_4k_defconfig fallback, where
 # a missing XNU_NATIVE_CS_HASH_CACHE=y used to black-screen identically to a
 # translation fault. Regenerate with scripts/gen-onyx-sink-probes.py after
